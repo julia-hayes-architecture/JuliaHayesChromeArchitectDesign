@@ -4,653 +4,1199 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Floor Plan Studio</title>
+<title>Architect Studio — V1</title>
 <style>
-:root{--paper:#f6f4ee;--ink:#1d2b3a;--line:#d9d5c8;--major:#c3bdaa;--accent:#c2410c;--panel:#fffdf8}
+:root{
+  --bg:#171b22;--panel:#202631;--panel2:#252d39;--line:#384353;
+  --text:#e9edf2;--muted:#9aa7b6;--accent:#d7a65b;--blue:#7fa8d8;
+  --paper:#f7f7f3;--ink:#27313d;--grid:#e4e6e6;--wall:#293744;
+}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper)}
-body{display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--major)}
-header .grp{display:flex;gap:4px;padding-right:8px;margin-right:4px;border-right:1px solid var(--line)}
-header .grp:last-child{border:0}
-button{font:inherit;font-size:14px;padding:7px 11px;border:1px solid var(--major);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
-button:hover{background:#efece2}
-button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-main{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#status{position:absolute;left:10px;bottom:10px;padding:6px 10px;background:var(--panel);border:1px solid var(--major);border-radius:6px;font-size:13px;pointer-events:none}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+body{display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit}
+button{border:1px solid var(--line);background:#2b3441;color:var(--text);padding:7px 10px;border-radius:5px;cursor:pointer}
+button:hover{background:#354254}
+button.active{background:#42566d;border-color:var(--blue);color:white}
+button:disabled{opacity:.4;cursor:not-allowed}
+.topbar{height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:#1d232d;flex:none}
+.brand{font-weight:750;letter-spacing:.02em;white-space:nowrap}
+.brand span{color:var(--accent)}
+.project-name{background:transparent;border:0;color:var(--text);font-size:14px;width:180px;padding:6px}
+.top-actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#72bd8b;display:inline-block;margin-right:5px}
+.toolbar{display:flex;align-items:center;gap:5px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.toolgroup{display:flex;gap:4px;padding-right:10px;margin-right:5px;border-right:1px solid var(--line);white-space:nowrap}
+.toolgroup:last-child{border:0}
+.toolbtn{font-size:12px;padding:7px 10px}
+main{display:flex;min-height:0;flex:1}
+.side{width:220px;background:var(--panel);border-right:1px solid var(--line);padding:12px;overflow:auto;flex:none}
+.side.right{border-right:0;border-left:1px solid var(--line);width:245px}
+.side h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:4px 0 12px}
+.field{display:flex;flex-direction:column;gap:5px;margin:10px 0}
+.field label{font-size:11px;color:var(--muted)}
+.field input,.field select{width:100%;background:#151a21;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:7px}
+.smallnote{font-size:11px;line-height:1.5;color:var(--muted)}
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column}
+.views{display:grid;grid-template-columns:1.15fr .85fr;flex:1;min-height:0;gap:1px;background:var(--line)}
+.view{display:flex;flex-direction:column;min-width:0;min-height:0;background:#111720}
+.viewhead{height:36px;display:flex;align-items:center;padding:0 11px;gap:8px;background:#202833;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#cbd3dd}
+.viewhead .sub{margin-left:auto;color:var(--muted);font-size:10px;letter-spacing:0;text-transform:none}
+.canvaswrap{position:relative;flex:1;min-height:0;background:var(--paper)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.viewfoot{height:27px;background:#202833;border-top:1px solid var(--line);padding:5px 10px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+.statusbar{height:27px;display:flex;align-items:center;gap:15px;padding:0 12px;background:#171c24;border-top:1px solid var(--line);font-size:10px;color:var(--muted);flex:none}
+.statusbar span:last-child{margin-left:auto}
+.section{border-bottom:1px solid var(--line);padding:0 0 12px;margin-bottom:12px}
+.section:last-child{border:0}
+.prop-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin:8px 0;color:var(--muted)}
+.prop-row strong{color:var(--text);font-weight:550;text-align:right}
+.primary{background:#9c6d2e;border-color:#bd8b49;color:white}
+.primary:hover{background:#b17d37}
+@media(max-width:950px){
+ .side{width:170px}.side.right{width:190px}
+ .views{grid-template-columns:1fr}
+ .view:nth-child(2){display:none}
+}
+@media(max-width:650px){
+ .side{display:none}.side.right{display:block;width:145px;padding:8px}
+ .brand{font-size:13px}.project-name{width:105px}
+ .topbar{gap:5px;padding:0 7px}.top-actions button{padding:6px}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="grp" id="tools" role="toolbar" aria-label="Tools">
-    <button data-t="select" title="Select and move (V)">Select</button>
-    <button data-t="wall" title="Draw walls (W)">Wall</button>
-    <button data-t="room" title="Draw a room (R)">Room</button>
-    <button data-t="door" title="Place door on a wall (D)">Door</button>
-    <button data-t="window" title="Place window on a wall (N)">Window</button>
-    <button data-t="label" title="Add text label (T)">Label</button>
-    <button data-t="pan" title="Pan (H)">Pan</button>
+<header class="topbar">
+  <div class="brand">ARCHITECT <span>STUDIO</span></div>
+  <input id="projectName" class="project-name" value="Untitled Residence" aria-label="Project name">
+  <span class="smallnote"><i class="status-dot"></i>Local project</span>
+  <div class="top-actions">
+    <button id="newBtn">New</button>
+    <button id="openBtn">Open</button>
+    <button id="saveBtn" class="primary">Save</button>
+    <button id="exportBtn">Export</button>
+    <input id="fileInput" type="file" accept=".json,application/json" hidden>
   </div>
-  <div class="grp">
-    <button id="undo" title="Ctrl+Z">Undo</button>
-    <button id="redo" title="Ctrl+Shift+Z">Redo</button>
-    <button id="del" title="Delete key">Delete</button>
-  </div>
-  <div class="grp">
-    <button id="save">Save file</button>
-    <button id="open">Open file</button>
-    <button id="png">Export image</button>
-    <button id="clear">New plan</button>
-  </div>
-  <input type="file" id="file" accept=".json,application/json" hidden>
 </header>
 
+<nav class="toolbar" aria-label="Architectural tools">
+  <div class="toolgroup">
+    <button class="toolbtn active" data-tool="select">↖ Select</button>
+    <button class="toolbtn" data-tool="wall">／ Wall</button>
+    <button class="toolbtn" data-tool="room">▱ Room</button>
+    <button class="toolbtn" data-tool="door">▯ Door</button>
+    <button class="toolbtn" data-tool="window">▤ Window</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn" data-tool="dimension">↔ Dimension</button>
+    <button class="toolbtn" data-tool="pan">✋ Pan</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn" id="undoBtn">↶ Undo</button>
+    <button class="toolbtn" id="redoBtn">↷ Redo</button>
+    <button class="toolbtn" id="deleteBtn">Delete</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn" id="zoomOut">−</button>
+    <button class="toolbtn" id="zoomIn">+</button>
+    <button class="toolbtn" id="fitBtn">Fit plan</button>
+  </div>
+</nav>
+
 <main>
-  <canvas id="c"></canvas>
-  <div id="status">Wall tool: click and drag to draw</div>
+  <aside class="side">
+    <h3>Project browser</h3>
+    <div class="section">
+      <div class="prop-row"><span>Floors</span><strong>1</strong></div>
+      <div class="prop-row"><span>Active level</span><strong>Floor 1</strong></div>
+      <div class="prop-row"><span>Units</span><strong>Feet / inches</strong></div>
+    </div>
+    <h3>Build tools</h3>
+    <div class="section">
+      <p class="smallnote">Start with the Wall or Room tool. Room creates a rectangular room with four connected walls.</p>
+      <div class="field">
+        <label for="wallHeight">Default wall height (ft)</label>
+        <input id="wallHeight" type="number" min="7" max="20" step=".5" value="9">
+      </div>
+      <div class="field">
+        <label for="wallThickness">Wall thickness (in)</label>
+        <input id="wallThickness" type="number" min="2" max="24" step="1" value="6">
+      </div>
+    </div>
+    <h3>View controls</h3>
+    <div class="section">
+      <p class="smallnote">2D: scroll to zoom, drag with Pan to move. 3D: drag to orbit, scroll to zoom.</p>
+      <button id="reset3d" style="width:100%">Reset 3D view</button>
+    </div>
+    <p class="smallnote">V1 is a drafting and massing prototype. Dimensions and geometry are conceptual, not construction documents.</p>
+  </aside>
+
+  <section class="workspace">
+    <div class="views">
+      <section class="view">
+        <div class="viewhead">2D Floor Plan <span class="sub">Top view · snap grid 6 in</span></div>
+        <div class="canvaswrap"><canvas id="plan2d"></canvas></div>
+        <div class="viewfoot"><span id="toolHint">Select and inspect elements</span><span id="scaleText">Scale 1:—</span></div>
+      </section>
+      <section class="view">
+        <div class="viewhead">3D Model <span class="sub">Live synchronized preview</span></div>
+        <div class="canvaswrap"><canvas id="model3d"></canvas></div>
+        <div class="viewfoot"><span>Drag to orbit · Scroll to zoom</span><span id="modelCount">0 walls</span></div>
+      </section>
+    </div>
+    <div class="statusbar">
+      <span id="status">Ready</span>
+      <span id="coords">X: — · Y: —</span>
+      <span>Architect Studio V1.0</span>
+    </div>
+  </section>
+
+  <aside class="side right">
+    <h3>Properties</h3>
+    <div id="emptyProps" class="smallnote">Select a wall or opening to inspect its properties.</div>
+    <div id="props" hidden>
+      <div class="field"><label>Element</label><input id="propType" disabled></div>
+      <div class="field"><label>Length / width (ft)</label><input id="propWidth" type="number" min=".5" step=".5"></div>
+      <div class="field"><label>Height (ft)</label><input id="propHeight" type="number" min="1" step=".5"></div>
+      <div class="field"><label>Thickness (in)</label><input id="propThick" type="number" min="2" step="1"></div>
+      <button id="applyProps" class="primary" style="width:100%">Apply changes</button>
+    </div>
+    <div class="section" style="margin-top:18px">
+      <h3>Project statistics</h3>
+      <div class="prop-row"><span>Walls</span><strong id="statWalls">0</strong></div>
+      <div class="prop-row"><span>Openings</span><strong id="statOpenings">0</strong></div>
+      <div class="prop-row"><span>Rooms</span><strong id="statRooms">0</strong></div>
+      <div class="prop-row"><span>Approx. floor area</span><strong id="statArea">0 sq ft</strong></div>
+    </div>
+    <p class="smallnote">Tip: select a wall to change its length or height. The 3D preview updates when you apply changes.</p>
+  </aside>
 </main>
 
 <script>
 (() => {
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const status = document.getElementById('status');
-const BASE = 20, T = 0.5;
+"use strict";
+const $ = id => document.getElementById(id);
+const c2 = $("plan2d"), x2 = c2.getContext("2d");
+const c3 = $("model3d"), x3 = c3.getContext("2d");
 
-let plan = { walls: [], opens: [], labels: [], items: [] };
-let undo = [], redo = [];
-let view = { z: 1, ox: 80, oy: 80 };
-let tool = 'wall', sel = null, drag = null, hover = null;
-
-try {
-  const s = localStorage.getItem('floorplan');
-  if (s) plan = JSON.parse(s);
-} catch (e) {}
-
-if (!Array.isArray(plan.walls)) plan.walls = [];
-if (!Array.isArray(plan.opens)) plan.opens = [];
-if (!Array.isArray(plan.labels)) plan.labels = [];
-if (!Array.isArray(plan.items)) plan.items = [];
-
-undo = [JSON.stringify(plan)];
-
-const S = () => BASE * view.z;
-const toW = (px, py) => ({
-  x: (px - view.ox) / S(),
-  y: (py - view.oy) / S()
-});
-const snap = v => Math.round(v * 2) / 2;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-const fmt = ft => {
-  const t = Math.round(ft * 12), f = Math.floor(t / 12);
-  return f + "' " + (t % 12) + '"';
+const state = {
+  project:"Untitled Residence",
+  walls:[], openings:[], dimensions:[], rooms:[],
+  tool:"select", selected:null, drag:null,
+  view2:{scale:22,ox:80,oy:80},
+  view3:{angle:-0.65,zoom:1,panX:0,panY:0},
+  undo:[],redo:[],
+  defaults:{height:9,thickness:6}
 };
 
-function segDist(p, w) {
-  const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
-  const l2 = dx * dx + dy * dy;
-  let t = l2 ? ((p.x-w.x1)*dx+(p.y-w.y1)*dy)/l2 : 0;
-  t = Math.max(0, Math.min(1, t));
-  return {
-    d: Math.hypot(p.x-(w.x1+t*dx),p.y-(w.y1+t*dy)),
-    x: w.x1+t*dx,
-    y: w.y1+t*dy,
-    a: Math.atan2(dy,dx)
-  };
-}
+const snap = n => Math.round(n*2)/2;
+const clone = o => JSON.parse(JSON.stringify(o));
+const feet = n => `${Math.floor(n)}' ${Math.round((n%1)*12)}"`;
+const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const id = () => Math.random().toString(36).slice(2,10);
 
-function pick(p) {
-  for (let i=plan.labels.length-1;i>=0;i--)
-    if (dist(p,plan.labels[i])<1.5) return {k:'labels',i};
-
-  for (let i=plan.opens.length-1;i>=0;i--)
-    if (dist(p,plan.opens[i])<plan.opens[i].w/2) return {k:'opens',i};
-
-  for (let i=plan.walls.length-1;i>=0;i--)
-    if (segDist(p,plan.walls[i]).d<0.6) return {k:'walls',i};
-
-  return null;
-}
-
-function commit() {
-  undo.push(JSON.stringify(plan));
-  if (undo.length>100) undo.shift();
-  redo=[];
-  persist();
-}
-
-function persist() {
-  try {
-    localStorage.setItem('floorplan',JSON.stringify(plan));
-  } catch(e) {}
-}
-
-function restore(from,to) {
-  if (from===undo) {
-    if (undo.length<2) return;
-    redo.push(undo.pop());
-    plan=JSON.parse(undo[undo.length-1]);
-  } else {
-    if (!redo.length) return;
-    const s=redo.pop();
-    undo.push(s);
-    plan=JSON.parse(s);
-  }
-
-  sel=null;
-  persist();
-  draw();
-}
-
-function resize() {
-  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
-  cv.width=r.width*d;
-  cv.height=r.height*d;
-  ctx.setTransform(d,0,0,d,0,0);
-  draw();
-}
-
-function draw(forExport) {
-  const W=cv.clientWidth,H=cv.clientHeight,s=S();
-
-  ctx.fillStyle='#f6f4ee';
-  ctx.fillRect(0,0,W,H);
-
-  if (!forExport) {
-    const a=toW(0,0),b=toW(W,H);
-
-    for(let x=Math.floor(a.x);x<=b.x;x++) {
-      if(s<10&&x%5) continue;
-      line(x,a.y,x,b.y,x%5?'#e4e0d3':'#c3bdaa',1);
-    }
-
-    for(let y=Math.floor(a.y);y<=b.y;y++) {
-      if(s<10&&y%5) continue;
-      line(a.x,y,b.x,y,y%5?'#e4e0d3':'#c3bdaa',1);
-    }
-  }
-
-  plan.walls.forEach((w,i)=>{
-    const selected=sel&&sel.k==='walls'&&sel.i===i;
-    ctx.lineCap='square';
-    line(w.x1,w.y1,w.x2,w.y2,
-      selected?'#c2410c':'#1d2b3a',T*s);
+function packPlan(){
+  return JSON.stringify({
+    walls:state.walls,
+    openings:state.openings,
+    dimensions:state.dimensions,
+    rooms:state.rooms
   });
+}
 
-  plan.opens.forEach((o,i)=>
-    opening(o,sel&&sel.k==='opens'&&sel.i===i)
+function snapshot(){
+  if(state._lastPlan) state.undo.push(state._lastPlan);
+  if(state.undo.length>80) state.undo.shift();
+  state._lastPlan=packPlan();
+  state.redo=[];
+}
+
+function restore(from,to){
+  if(!from.length)return;
+  to.push(packPlan());
+  const d=JSON.parse(from.pop());
+  state.walls=d.walls||[];
+  state.openings=d.openings||[];
+  state.dimensions=d.dimensions||[];
+  state.rooms=d.rooms||[];
+  state._lastPlan=packPlan();
+  state.selected=null;
+  saveLocal();
+  render();
+}
+
+function saveLocal(){
+  try{
+    localStorage.setItem("architect-studio-v1",JSON.stringify({
+      project:state.project,
+      walls:state.walls,
+      openings:state.openings,
+      dimensions:state.dimensions,
+      rooms:state.rooms,
+      defaults:state.defaults
+    }));
+  }catch(e){
+    setStatus("Browser storage unavailable — use Export to save a backup.");
+  }
+}
+
+function loadLocal(){
+  try{
+    const d=JSON.parse(localStorage.getItem("architect-studio-v1")||"null");
+    if(d){
+      Object.assign(state,d);
+      $("projectName").value=state.project||"Untitled Residence";
+    }
+  }catch(e){}
+}
+
+function setStatus(s){
+  $("status").textContent=s;
+}
+
+function setTool(t){
+  state.tool=t;
+  document.querySelectorAll("[data-tool]").forEach(b=>
+    b.classList.toggle("active",b.dataset.tool===t)
   );
 
-  plan.labels.forEach((l,i)=>{
-    const selected=sel&&sel.k==='labels'&&sel.i===i;
-    const p=sp(l.x,l.y);
+  const hints={
+    select:"Select a wall or opening",
+    wall:"Click and drag to draw a wall",
+    room:"Drag to create a rectangular room",
+    door:"Click near a wall to place a door",
+    window:"Click near a wall to place a window",
+    dimension:"Click two points to add a dimension",
+    pan:"Drag to pan the 2D plan"
+  };
 
-    ctx.fillStyle=selected?'#c2410c':'#1d2b3a';
-    ctx.textAlign='center';
-    ctx.font='600 '+Math.max(11,13*view.z)+'px system-ui';
+  $("toolHint").textContent=hints[t]||"";
+  setStatus(hints[t]||"Ready");
+}
 
-    l.text.split('\n').forEach((t,n,arr)=>{
-      ctx.fillText(
-        t,
-        p.x,
-        p.y+(n-(arr.length-1)/2)*16*Math.max(.8,view.z)
-      );
-    });
-  });
-
-  // Draw furniture after walls, doors, windows and labels.
-  if (window.FP_draw) FP_draw(forExport);
-
-  if(drag&&drag.mode==='draw') {
-    const e=drag.end,c='#c2410c';
-
-    if(tool==='wall') {
-      ctx.lineCap='square';
-      line(drag.start.x,drag.start.y,e.x,e.y,c,T*s);
-      tag(fmt(dist(drag.start,e)),
-        (drag.start.x+e.x)/2,
-        (drag.start.y+e.y)/2);
-    } else if(tool==='room') {
-      const p=sp(drag.start.x,drag.start.y);
-      const q=sp(e.x,e.y);
-      ctx.strokeStyle=c;
-      ctx.lineWidth=T*s;
-      ctx.strokeRect(p.x,p.y,q.x-p.x,q.y-p.y);
-
-      tag(
-        fmt(Math.abs(e.x-drag.start.x))+' x '+
-        fmt(Math.abs(e.y-drag.start.y)),
-        (drag.start.x+e.x)/2,
-        (drag.start.y+e.y)/2
-      );
-    }
+function resize(){
+  for(const c of [c2,c3]){
+    const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+    c.width=Math.max(1,Math.floor(r.width*d));
+    c.height=Math.max(1,Math.floor(r.height*d));
+    c.getContext("2d").setTransform(d,0,0,d,0,0);
   }
-
-  if(hover&&(tool==='door'||tool==='window')) {
-    opening({
-      k:tool,
-      x:hover.x,
-      y:hover.y,
-      a:hover.a,
-      w:tool==='door'?3:4
-    },true,.6);
-  }
+  render();
 }
 
-const sp=(x,y)=>({
-  x:x*S()+view.ox,
-  y:y*S()+view.oy
-});
-
-function line(x1,y1,x2,y2,col,lw) {
-  const a=sp(x1,y1),b=sp(x2,y2);
-  ctx.strokeStyle=col;
-  ctx.lineWidth=lw;
-  ctx.beginPath();
-  ctx.moveTo(a.x,a.y);
-  ctx.lineTo(b.x,b.y);
-  ctx.stroke();
+function toWorld(px,py){
+  const v=state.view2;
+  return{x:(px-v.ox)/v.scale,y:(py-v.oy)/v.scale};
 }
 
-function tag(t,x,y) {
-  const p=sp(x,y);
-  ctx.font='600 13px system-ui';
-  ctx.textAlign='center';
-  const w=ctx.measureText(t).width+12;
-  ctx.fillStyle='#c2410c';
-  ctx.fillRect(p.x-w/2,p.y-24,w,20);
-  ctx.fillStyle='#fff';
-  ctx.fillText(t,p.x,p.y-10);
+function toScreen(x,y){
+  const v=state.view2;
+  return{x:x*v.scale+v.ox,y:y*v.scale+v.oy};
 }
 
-function opening(o,on,alpha) {
-  const s=S(),p=sp(o.x,o.y);
-  const w=o.w*s,th=(T+.1)*s;
-
-  ctx.save();
-  ctx.globalAlpha=alpha||1;
-  ctx.translate(p.x,p.y);
-  ctx.rotate(o.a);
-  ctx.fillStyle='#f6f4ee';
-  ctx.fillRect(-w/2,-th/2,w,th);
-  ctx.strokeStyle=on?'#c2410c':'#1d2b3a';
-  ctx.lineWidth=1.5;
-
-  if(o.k==='door') {
-    ctx.beginPath();
-    ctx.moveTo(-w/2,th/2);
-    ctx.lineTo(-w/2,th/2+w);
-    ctx.moveTo(-w/2,th/2+w);
-    ctx.arc(-w/2,th/2,w,Math.PI/2,0,true);
-    ctx.stroke();
-  } else {
-    ctx.strokeRect(-w/2,-th/2,w,th);
-    ctx.beginPath();
-    ctx.moveTo(-w/2,0);
-    ctx.lineTo(w/2,0);
-    ctx.stroke();
-  }
-
-  ctx.restore();
+function canvasPos(e,c){
+  const r=c.getBoundingClientRect();
+  return{x:e.clientX-r.left,y:e.clientY-r.top};
 }
 
-function evPos(e) {
-  const r=cv.getBoundingClientRect();
-  return {px:e.clientX-r.left,py:e.clientY-r.top};
+function segmentInfo(p,w){
+  const dx=w.x2-w.x1,dy=w.y2-w.y1,l2=dx*dx+dy*dy;
+  let t=l2?((p.x-w.x1)*dx+(p.y-w.y1)*dy)/l2:0;
+  t=Math.max(0,Math.min(1,t));
+  const x=w.x1+t*dx,y=w.y1+t*dy;
+  return{d:Math.hypot(p.x-x,p.y-y),x,y,t};
 }
 
-function straighten(a,b) {
-  let x=snap(b.x),y=snap(b.y);
-  if(Math.abs(x-a.x)<.5)x=a.x;
-  if(Math.abs(y-a.y)<.5)y=a.y;
-  return {x,y};
-}
-
-function nearestWall(p) {
+function nearestWall(p,max=1.2){
   let best=null;
-  plan.walls.forEach(w=>{
-    const r=segDist(p,w);
-    if(r.d<1.2&&(!best||r.d<best.d))best=r;
+  state.walls.forEach(w=>{
+    const q=segmentInfo(p,w);
+    if(q.d<max&&(!best||q.d<best.d))best={...q,wall:w};
   });
   return best;
 }
 
-// ---------- Canvas interaction ----------
+function hit(p){
+  for(let i=state.openings.length-1;i>=0;i--){
+    const o=state.openings[i],w=state.walls.find(v=>v.id===o.wallId);
+    if(!w)continue;
+    const q=segmentInfo(p,w);
+    if(q.d<.55&&Math.abs(q.t-o.t)*Math.hypot(w.x2-w.x1,w.y2-w.y1)<o.width/2+.3){
+      return{kind:"opening",id:o.id};
+    }
+  }
 
-cv.addEventListener('pointerdown',e=>{
-  cv.setPointerCapture(e.pointerId);
+  for(let i=state.walls.length-1;i>=0;i--){
+    if(segmentInfo(p,state.walls[i]).d<.55){
+      return{kind:"wall",id:state.walls[i].id};
+    }
+  }
+  return null;
+}
 
-  const {px,py}=evPos(e);
-  const p=toW(px,py);
-  const g={x:snap(p.x),y:snap(p.y)};
+function drawGrid(){
+  const w=c2.clientWidth,h=c2.clientHeight,v=state.view2;
+  x2.fillStyle="#f7f7f3";
+  x2.fillRect(0,0,w,h);
 
-  if(tool==='pan'||e.button===1) {
-    drag={mode:'pan',px,py,ox:view.ox,oy:view.oy};
+  const a=toWorld(0,0),b=toWorld(w,h);
+  const step=v.scale<10?5:1;
+
+  for(let x=Math.floor(a.x/step)*step;x<=b.x;x+=step){
+    const p=toScreen(x,0).x;
+    x2.strokeStyle=(Math.round(x)%5===0)?"#d2d6d7":"#e7e9e8";
+    x2.lineWidth=1;
+    x2.beginPath();
+    x2.moveTo(p,0);
+    x2.lineTo(p,h);
+    x2.stroke();
+  }
+
+  for(let y=Math.floor(a.y/step)*step;y<=b.y;y+=step){
+    const p=toScreen(0,y).y;
+    x2.strokeStyle=(Math.round(y)%5===0)?"#d2d6d7":"#e7e9e8";
+    x2.lineWidth=1;
+    x2.beginPath();
+    x2.moveTo(0,p);
+    x2.lineTo(w,p);
+    x2.stroke();
+  }
+}
+
+function drawWall(w,selected=false){
+  const a=toScreen(w.x1,w.y1),b=toScreen(w.x2,w.y2);
+
+  x2.lineCap="square";
+  x2.strokeStyle=selected?"#c46b37":"#293744";
+  x2.lineWidth=Math.max(4,(w.thickness/12)*state.view2.scale);
+  x2.beginPath();
+  x2.moveTo(a.x,a.y);
+  x2.lineTo(b.x,b.y);
+  x2.stroke();
+
+  x2.strokeStyle=selected?"#f1a36c":"#52616c";
+  x2.lineWidth=1;
+  x2.beginPath();
+  x2.moveTo(a.x,a.y);
+  x2.lineTo(b.x,b.y);
+  x2.stroke();
+
+  if(selected){
+    x2.fillStyle="#c46b37";
+    for(const p of [a,b]){
+      x2.beginPath();
+      x2.arc(p.x,p.y,4,0,Math.PI*2);
+      x2.fill();
+    }
+  }
+
+  const len=dist({x:w.x1,y:w.y1},{x:w.x2,y:w.y2});
+
+  if(state.view2.scale>14&&len>1.5){
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    x2.font="11px system-ui";
+    x2.textAlign="center";
+    x2.fillStyle="#34414b";
+    x2.fillText(feet(len),mx,my-9);
+  }
+}
+
+function drawOpenings(){
+  state.openings.forEach(o=>{
+    const w=state.walls.find(v=>v.id===o.wallId);
+    if(!w)return;
+
+    const t=o.t;
+    const px=w.x1+(w.x2-w.x1)*t;
+    const py=w.y1+(w.y2-w.y1)*t;
+    const a=toScreen(px,py);
+    const angle=Math.atan2(w.y2-w.y1,w.x2-w.x1);
+
+    x2.save();
+    x2.translate(a.x,a.y);
+    x2.rotate(angle);
+
+    const ww=o.width*state.view2.scale;
+    const th=Math.max(5,(w.thickness/12)*state.view2.scale);
+
+    x2.fillStyle="#f7f7f3";
+    x2.fillRect(-ww/2,-th/2,ww,th);
+
+    x2.strokeStyle=o.type==="Door"?"#a56a35":"#397b9b";
+    x2.lineWidth=2;
+
+    if(o.type==="Door"){
+      x2.beginPath();
+      x2.moveTo(-ww/2,0);
+      x2.lineTo(-ww/2,-ww);
+      x2.arc(-ww/2,0,ww,-Math.PI/2,0);
+      x2.stroke();
+    }else{
+      x2.strokeRect(-ww/2,-th/2,ww,th);
+      x2.beginPath();
+      x2.moveTo(-ww/2,0);
+      x2.lineTo(ww/2,0);
+      x2.stroke();
+    }
+
+    x2.restore();
+  });
+}
+
+function drawDimensions(){
+  state.dimensions.forEach(d=>{
+    const a=toScreen(d.x1,d.y1),b=toScreen(d.x2,d.y2);
+
+    x2.strokeStyle="#b26f3b";
+    x2.lineWidth=1;
+    x2.setLineDash([4,3]);
+    x2.beginPath();
+    x2.moveTo(a.x,a.y);
+    x2.lineTo(b.x,b.y);
+    x2.stroke();
+    x2.setLineDash([]);
+
+    x2.fillStyle="#8d572f";
+    x2.font="11px system-ui";
+    x2.textAlign="center";
+    x2.fillText(
+      feet(Math.hypot(d.x2-d.x1,d.y2-d.y1)),
+      (a.x+b.x)/2,
+      (a.y+b.y)/2-5
+    );
+  });
+}
+
+function drawPreview(){
+  if(!state.drag)return;
+
+  const d=state.drag;
+  const p=toScreen(d.start.x,d.start.y);
+  const q=toScreen(d.end.x,d.end.y);
+
+  x2.strokeStyle="#c46b37";
+  x2.lineWidth=3;
+  x2.setLineDash([6,4]);
+
+  if(state.tool==="room"){
+    x2.strokeRect(p.x,p.y,q.x-p.x,q.y-p.y);
+  }else{
+    x2.beginPath();
+    x2.moveTo(p.x,p.y);
+    x2.lineTo(q.x,q.y);
+    x2.stroke();
+  }
+
+  x2.setLineDash([]);
+}
+
+function render2d(){
+  drawGrid();
+  state.walls.forEach(w=>
+    drawWall(w,state.selected?.kind==="wall"&&state.selected.id===w.id)
+  );
+  drawOpenings();
+  drawDimensions();
+  drawPreview();
+}
+
+function project3(x,y,z){
+  const v=state.view3,a=v.angle,c=Math.cos(a),s=Math.sin(a);
+  const rx=x*c-y*s,ry=x*s+y*c;
+  const scale=20*v.zoom;
+
+  return{
+    x:c3.clientWidth/2+v.panX+(rx-ry)*scale*.72,
+    y:c3.clientHeight*.67+v.panY+(rx+ry)*scale*.36-z*scale
+  };
+}
+
+function polygon(points,fill,stroke="#7c8993"){
+  x3.beginPath();
+
+  points.forEach((p,i)=>{
+    const q=project3(p[0],p[1],p[2]);
+    i?x3.lineTo(q.x,q.y):x3.moveTo(q.x,q.y);
+  });
+
+  x3.closePath();
+  x3.fillStyle=fill;
+  x3.fill();
+  x3.strokeStyle=stroke;
+  x3.lineWidth=1;
+  x3.stroke();
+}
+
+function draw3d(){
+  const w=c3.clientWidth,h=c3.clientHeight;
+
+  x3.fillStyle="#e9edf0";
+  x3.fillRect(0,0,w,h);
+
+  x3.fillStyle="#e2e7e9";
+  x3.fillRect(0,h*.64,w,h*.36);
+
+  const all=state.walls;
+
+  if(!all.length){
+    x3.fillStyle="#53616d";
+    x3.font="13px system-ui";
+    x3.textAlign="center";
+    x3.fillText("Your 3D model will appear here",w/2,h/2-8);
+
+    x3.font="11px system-ui";
+    x3.fillStyle="#7a8791";
+    x3.fillText("Draw walls or create a room in the 2D view",w/2,h/2+14);
     return;
   }
 
-  if(tool==='wall'||tool==='room') {
-    drag={mode:'draw',start:g,end:g};
-  } else if(tool==='select') {
-    sel=pick(p);
+  const xs=all.flatMap(v=>[v.x1,v.x2]);
+  const ys=all.flatMap(v=>[v.y1,v.y2]);
 
-    if(sel) {
-      drag={
-        mode:'move',
-        from:p,
-        orig:JSON.stringify(plan),
-        moved:false
-      };
-    }
-  } else if(tool==='door'||tool==='window') {
-    const n=nearestWall(p);
+  const minX=Math.min(...xs),maxX=Math.max(...xs);
+  const minY=Math.min(...ys),maxY=Math.max(...ys);
 
-    if(n) {
-      plan.opens.push({
-        k:tool,x:n.x,y:n.y,a:n.a,
-        w:tool==='door'?3:4
-      });
-      commit();
-    } else flash('Click on a wall to place a '+tool);
-  } else if(tool==='label') {
-    const t=prompt('Label text (for example: Kitchen)');
-    if(t) {
-      plan.labels.push({x:g.x,y:g.y,text:t});
-      commit();
-    }
-  }
+  polygon([
+    [minX-3,minY-3,0],
+    [maxX+3,minY-3,0],
+    [maxX+3,maxY+3,0],
+    [minX-3,maxY+3,0]
+  ],"#dce2e3","#cbd3d5");
 
-  draw();
-});
+  polygon([
+    [minX,minY,0],
+    [maxX,minY,0],
+    [maxX,maxY,0],
+    [minX,maxY,0]
+  ],"#c8d0d2","#89979f");
 
-cv.addEventListener('pointermove',e=>{
-  const {px,py}=evPos(e);
-  const p=toW(px,py);
+  all.forEach(w=>{
+    const dx=w.x2-w.x1,dy=w.y2-w.y1;
+    const len=Math.hypot(dx,dy)||1;
+    const t=(w.thickness||6)/12/2;
+    const nx=-dy/len*t,ny=dx/len*t;
+    const z=w.height||9;
 
-  if(drag&&drag.mode==='pan') {
-    view.ox=drag.ox+px-drag.px;
-    view.oy=drag.oy+py-drag.py;
-  } else if(drag&&drag.mode==='draw') {
-    drag.end=tool==='room'
-      ?{x:snap(p.x),y:snap(p.y)}
-      :straighten(drag.start,p);
-  } else if(drag&&drag.mode==='move'&&sel) {
-    const dx=snap(p.x-drag.from.x);
-    const dy=snap(p.y-drag.from.y);
-    const original=JSON.parse(drag.orig)[sel.k][sel.i];
-    const item=plan[sel.k][sel.i];
+    polygon([
+      [w.x1+nx,w.y1+ny,0],
+      [w.x2+nx,w.y2+ny,0],
+      [w.x2+nx,w.y2+ny,z],
+      [w.x1+nx,w.y1+ny,z]
+    ],"#d3d9dc");
 
-    if(dx||dy)drag.moved=true;
+    polygon([
+      [w.x1-nx,w.y1-ny,0],
+      [w.x2-nx,w.y2-ny,0],
+      [w.x2-nx,w.y2-ny,z],
+      [w.x1-nx,w.y1-ny,z]
+    ],"#b5c0c6");
 
-    if(sel.k==='walls') {
-      item.x1=original.x1+dx;
-      item.x2=original.x2+dx;
-      item.y1=original.y1+dy;
-      item.y2=original.y2+dy;
-    } else {
-      item.x=original.x+dx;
-      item.y=original.y+dy;
-    }
-  } else if(tool==='door'||tool==='window') {
-    hover=nearestWall(p);
-  }
-
-  draw();
-});
-
-cv.addEventListener('pointerup',()=>{
-  if(!drag)return;
-
-  if(drag.mode==='draw') {
-    const a=drag.start,b=drag.end;
-
-    if(tool==='wall'&&dist(a,b)>=.5) {
-      plan.walls.push({
-        x1:a.x,y1:a.y,x2:b.x,y2:b.y
-      });
-      commit();
-    }
-
-    if(tool==='room'&&
-       Math.abs(b.x-a.x)>=2&&
-       Math.abs(b.y-a.y)>=2) {
-
-      plan.walls.push(
-        {x1:a.x,y1:a.y,x2:b.x,y2:a.y},
-        {x1:b.x,y1:a.y,x2:b.x,y2:b.y},
-        {x1:b.x,y1:b.y,x2:a.x,y2:b.y},
-        {x1:a.x,y1:b.y,x2:a.x,y2:a.y}
-      );
-
-      plan.labels.push({
-        x:(a.x+b.x)/2,
-        y:(a.y+b.y)/2,
-        text:'Room\n'+Math.round(
-          Math.abs(b.x-a.x)*Math.abs(b.y-a.y)
-        )+' sq ft'
-      });
-
-      commit();
-    }
-  } else if(drag.mode==='move'&&drag.moved) {
-    // Record the completed move in undo history.
-    commit();
-  }
-
-  drag=null;
-  draw();
-});
-
-cv.addEventListener('dblclick',e=>{
-  const {px,py}=evPos(e);
-  const h=pick(toW(px,py));
-
-  if(h&&h.k==='labels') {
-    const t=prompt(
-      'Edit label',
-      plan.labels[h.i].text.replace(/\n/g,' ')
-    );
-
-    if(t) {
-      plan.labels[h.i].text=t;
-      commit();
-      draw();
-    }
-  }
-});
-
-cv.addEventListener('wheel',e=>{
-  e.preventDefault();
-
-  const {px,py}=evPos(e);
-
-  if(e.ctrlKey) {
-    const before=toW(px,py);
-    view.z=Math.min(4,Math.max(
-      .25,
-      view.z*Math.exp(-e.deltaY*.01)
-    ));
-    view.ox=px-before.x*S();
-    view.oy=py-before.y*S();
-  } else {
-    view.ox-=e.deltaX;
-    view.oy-=e.deltaY;
-  }
-
-  draw();
-},{passive:false});
-
-// ---------- Tools ----------
-
-function setTool(t) {
-  tool=t;
-  hover=null;
-  if(t!=='select')sel=null;
-
-  document.querySelectorAll('#tools button').forEach(b=>{
-    b.setAttribute('aria-pressed',b.dataset.t===t);
+    polygon([
+      [w.x1+nx,w.y1+ny,z],
+      [w.x2+nx,w.y2+ny,z],
+      [w.x2-nx,w.y2-ny,z],
+      [w.x1-nx,w.y1-ny,z]
+    ],"#edf0f1");
   });
 
-  const hints={
-    select:'Select: click an item to move it. Double-click a label to edit.',
-    wall:'Wall: click and drag to draw. Lengths show as you drag.',
-    room:'Room: drag a rectangle to make four walls and an area label.',
-    door:'Door: click on a wall to place it.',
-    window:'Window: click on a wall to place it.',
-    label:'Label: click where the text should go.',
-    pan:'Pan: drag to move the view. Two-finger scroll also pans; pinch zooms.'
-  };
+  state.openings.forEach(o=>{
+    const wall=state.walls.find(v=>v.id===o.wallId);
+    if(!wall)return;
 
-  status.textContent=hints[t];
-  draw();
+    const px=wall.x1+(wall.x2-wall.x1)*o.t;
+    const py=wall.y1+(wall.y2-wall.y1)*o.t;
+    const p=project3(px,py,Math.min(3.5,(wall.height||9)*.4));
+
+    x3.fillStyle=o.type==="Door"?"#b47a43":"#5b9bb5";
+    x3.beginPath();
+    x3.arc(p.x,p.y,4,0,Math.PI*2);
+    x3.fill();
+  });
 }
 
-let ft;
+function updateProps(){
+  const s=state.selected;
 
-function flash(m) {
-  status.textContent=m;
-  clearTimeout(ft);
-  ft=setTimeout(()=>setTool(tool),1800);
-}
-
-function removeSel() {
-  if(!sel)return flash('Select an item first');
-
-  plan[sel.k].splice(sel.i,1);
-  sel=null;
-  commit();
-  draw();
-}
-
-document.querySelectorAll('#tools button').forEach(b=>{
-  b.onclick=()=>setTool(b.dataset.t);
-});
-
-document.getElementById('undo').onclick=()=>restore(undo,redo);
-document.getElementById('redo').onclick=()=>restore(redo,undo);
-document.getElementById('del').onclick=removeSel;
-
-document.getElementById('clear').onclick=()=>{
-  if(confirm('Start a new plan? Unsaved work will be lost.')) {
-    plan={walls:[],opens:[],labels:[],items:[]};
-    sel=null;
-    commit();
-    draw();
+  if(!s){
+    $("props").hidden=true;
+    $("emptyProps").hidden=false;
+    return;
   }
-};
 
-// ---------- Save and open ----------
+  const obj=s.kind==="wall"
+    ?state.walls.find(v=>v.id===s.id)
+    :state.openings.find(v=>v.id===s.id);
 
-function download(href,name) {
-  const a=document.createElement('a');
-  a.href=href;
-  a.download=name;
-  a.click();
+  if(!obj){
+    state.selected=null;
+    $("props").hidden=true;
+    $("emptyProps").hidden=false;
+    return;
+  }
+
+  $("props").hidden=false;
+  $("emptyProps").hidden=true;
+  $("propType").value=s.kind==="wall"?"Wall":obj.type;
+
+  if(s.kind==="wall"){
+    $("propWidth").value=dist(
+      {x:obj.x1,y:obj.y1},
+      {x:obj.x2,y:obj.y2}
+    ).toFixed(2);
+
+    $("propHeight").value=obj.height||9;
+    $("propThick").value=obj.thickness||6;
+    $("propWidth").disabled=false;
+  }else{
+    $("propWidth").value=obj.width;
+    $("propHeight").value=0;
+    $("propThick").value=0;
+    $("propWidth").disabled=true;
+    $("propHeight").disabled=true;
+    $("propThick").disabled=true;
+  }
 }
 
-document.getElementById('save').onclick=()=>{
-  const u=URL.createObjectURL(
-    new Blob([JSON.stringify(plan)],{type:'application/json'})
+function updateStats(){
+  $("statWalls").textContent=state.walls.length;
+  $("statOpenings").textContent=state.openings.length;
+  $("statRooms").textContent=state.rooms.length;
+
+  const area=state.rooms.reduce(
+    (a,r)=>a+Math.abs(r.w*r.h),0
   );
 
-  download(u,'floorplan.json');
-  setTimeout(()=>URL.revokeObjectURL(u),1000);
+  $("statArea").textContent=area.toFixed(0)+" sq ft";
+  $("modelCount").textContent=state.walls.length+" walls";
+}
+
+function render(){
+  render2d();
+  draw3d();
+  updateProps();
+  updateStats();
+  $("coords").textContent="X: — · Y: —";
+}
+
+function addWall(a,b){
+  if(dist(a,b)<.5)return;
+
+  state.walls.push({
+    id:id(),
+    x1:a.x,y1:a.y,
+    x2:b.x,y2:b.y,
+    height:+$("wallHeight").value||9,
+    thickness:+$("wallThickness").value||6
+  });
+}
+
+function addRoom(a,b){
+  const x1=Math.min(a.x,b.x);
+  const x2=Math.max(a.x,b.x);
+  const y1=Math.min(a.y,b.y);
+  const y2=Math.max(a.y,b.y);
+
+  if(x2-x1<2||y2-y1<2)return;
+
+  addWall({x:x1,y:y1},{x:x2,y:y1});
+  addWall({x:x2,y:y1},{x:x2,y:y2});
+  addWall({x:x2,y:y2},{x:x1,y:y2});
+  addWall({x:x1,y:y2},{x:x1,y:y1});
+
+  state.rooms.push({
+    id:id(),
+    x:x1,y:y1,
+    w:x2-x1,
+    h:y2-y1
+  });
+}
+
+function addOpening(type,p){
+  const n=nearestWall(p);
+
+  if(!n){
+    setStatus("Click closer to a wall to place an opening.");
+    return;
+  }
+
+  const width=type==="Door"?3:4;
+
+  state.openings.push({
+    id:id(),
+    type,
+    wallId:n.wall.id,
+    t:n.t,
+    width
+  });
+
+  snapshot();
+  saveLocal();
+  render();
+  setStatus(type+" placed");
+}
+
+function fitPlan(){
+  if(!state.walls.length){
+    state.view2={scale:22,ox:80,oy:80};
+    render();
+    return;
+  }
+
+  const xs=state.walls.flatMap(w=>[w.x1,w.x2]);
+  const ys=state.walls.flatMap(w=>[w.y1,w.y2]);
+
+  const minX=Math.min(...xs),maxX=Math.max(...xs);
+  const minY=Math.min(...ys),maxY=Math.max(...ys);
+
+  const pad=45;
+  const scale=Math.min(
+    (c2.clientWidth-pad*2)/Math.max(1,maxX-minX),
+    (c2.clientHeight-pad*2)/Math.max(1,maxY-minY)
+  );
+
+  state.view2.scale=Math.min(60,Math.max(5,scale));
+
+  state.view2.ox=
+    pad-minX*state.view2.scale+
+    (c2.clientWidth-(maxX-minX)*state.view2.scale-pad*2)/2;
+
+  state.view2.oy=
+    pad-minY*state.view2.scale+
+    (c2.clientHeight-(maxY-minY)*state.view2.scale-pad*2)/2;
+
+  render();
+}
+
+// ---------- 2D INTERACTION ----------
+
+c2.addEventListener("pointerdown",e=>{
+  const p=canvasPos(e,c2);
+  const world=toWorld(p.x,p.y);
+
+  if(state.tool==="pan"){
+    state.drag={
+      mode:"pan",
+      px:p.x,py:p.y,
+      ox:state.view2.ox,
+      oy:state.view2.oy
+    };
+    c2.setPointerCapture(e.pointerId);
+    return;
+  }
+
+  if(state.tool==="select"){
+    state.selected=hit(world);
+
+    if(state.selected?.kind==="wall"){
+      const w=state.walls.find(v=>v.id===state.selected.id);
+      state.drag={
+        mode:"moveWall",
+        from:world,
+        original:clone(w)
+      };
+    }
+
+    render();
+    return;
+  }
+
+  if(state.tool==="door"||state.tool==="window"){
+    addOpening(
+      state.tool==="door"?"Door":"Window",
+      world
+    );
+    return;
+  }
+
+  if(state.tool==="dimension"){
+    state.drag={
+      mode:"dimension",
+      start:world,
+      end:world
+    };
+    c2.setPointerCapture(e.pointerId);
+    return;
+  }
+
+  if(state.tool==="wall"||state.tool==="room"){
+    state.drag={
+      mode:"draw",
+      start:{x:snap(world.x),y:snap(world.y)},
+      end:{x:snap(world.x),y:snap(world.y)}
+    };
+
+    c2.setPointerCapture(e.pointerId);
+    render2d();
+  }
+});
+
+c2.addEventListener("pointermove",e=>{
+  const p=canvasPos(e,c2);
+  const world=toWorld(p.x,p.y);
+
+  $("coords").textContent=
+    `X: ${world.x.toFixed(1)} ft · Y: ${world.y.toFixed(1)} ft`;
+
+  if(!state.drag)return;
+
+  const d=state.drag;
+
+  if(d.mode==="pan"){
+    state.view2.ox=d.ox+p.x-d.px;
+    state.view2.oy=d.oy+p.y-d.py;
+    render2d();
+  }
+
+  if(d.mode==="draw"||d.mode==="dimension"){
+    d.end={
+      x:snap(world.x),
+      y:snap(world.y)
+    };
+    render2d();
+  }
+
+  if(d.mode==="moveWall"){
+    const w=state.walls.find(v=>v.id===state.selected.id);
+    if(!w)return;
+
+    const dx=snap(world.x-d.from.x);
+    const dy=snap(world.y-d.from.y);
+
+    Object.assign(w,{
+      x1:d.original.x1+dx,
+      y1:d.original.y1+dy,
+      x2:d.original.x2+dx,
+      y2:d.original.y2+dy
+    });
+
+    render();
+  }
+});
+
+c2.addEventListener("pointerup",()=>{
+  const d=state.drag;
+  if(!d)return;
+
+  if(d.mode==="draw"){
+    if(state.tool==="wall")addWall(d.start,d.end);
+    if(state.tool==="room")addRoom(d.start,d.end);
+
+    snapshot();
+    saveLocal();
+
+    setStatus(
+      state.tool==="wall"?"Wall created":"Room created"
+    );
+  }
+
+  if(d.mode==="dimension"){
+    state.dimensions.push({
+      x1:d.start.x,y1:d.start.y,
+      x2:d.end.x,y2:d.end.y
+    });
+
+    snapshot();
+    saveLocal();
+  }
+
+  if(d.mode==="moveWall"){
+    snapshot();
+    saveLocal();
+  }
+
+  state.drag=null;
+  render();
+});
+
+c2.addEventListener("wheel",e=>{
+  e.preventDefault();
+
+  const p=canvasPos(e,c2);
+  const before=toWorld(p.x,p.y);
+
+  state.view2.scale=Math.min(
+    90,
+    Math.max(4,state.view2.scale*Math.exp(-e.deltaY*.001))
+  );
+
+  state.view2.ox=p.x-before.x*state.view2.scale;
+  state.view2.oy=p.y-before.y*state.view2.scale;
+
+  render2d();
+},{passive:false});
+
+// ---------- 3D ORBIT INTERACTION ----------
+
+let orbit=null;
+
+c3.addEventListener("pointerdown",e=>{
+  const p=canvasPos(e,c3);
+
+  orbit={
+    x:p.x,y:p.y,
+    angle:state.view3.angle,
+    panX:state.view3.panX,
+    panY:state.view3.panY
+  };
+
+  c3.setPointerCapture(e.pointerId);
+});
+
+c3.addEventListener("pointermove",e=>{
+  if(!orbit)return;
+
+  const p=canvasPos(e,c3);
+
+  if(e.shiftKey){
+    state.view3.panX=orbit.panX+p.x-orbit.x;
+    state.view3.panY=orbit.panY+p.y-orbit.y;
+  }else{
+    state.view3.angle=orbit.angle+(p.x-orbit.x)*.008;
+  }
+
+  draw3d();
+});
+
+c3.addEventListener("pointerup",()=>orbit=null);
+
+c3.addEventListener("wheel",e=>{
+  e.preventDefault();
+
+  state.view3.zoom=Math.min(
+    2.5,
+    Math.max(.35,state.view3.zoom*Math.exp(-e.deltaY*.001))
+  );
+
+  draw3d();
+},{passive:false});
+
+// ---------- PROPERTIES AND CONTROLS ----------
+
+$("applyProps").onclick=()=>{
+  const s=state.selected;
+  if(!s||s.kind!=="wall")return;
+
+  const w=state.walls.find(v=>v.id===s.id);
+  if(!w)return;
+
+  const old=dist(
+    {x:w.x1,y:w.y1},
+    {x:w.x2,y:w.y2}
+  );
+
+  const wanted=Math.max(.5,+$("propWidth").value||old);
+  const dx=(w.x2-w.x1)/old;
+  const dy=(w.y2-w.y1)/old;
+
+  w.x2=w.x1+dx*wanted;
+  w.y2=w.y1+dy*wanted;
+
+  w.height=Math.max(1,+$("propHeight").value||9);
+  w.thickness=Math.max(2,+$("propThick").value||6);
+
+  snapshot();
+  saveLocal();
+  render();
+  setStatus("Wall properties updated");
 };
 
-document.getElementById('open').onclick=()=>{
-  document.getElementById('file').click();
+$("deleteBtn").onclick=()=>{
+  const s=state.selected;
+
+  if(!s){
+    setStatus("Select an element first");
+    return;
+  }
+
+  if(s.kind==="wall"){
+    state.walls=state.walls.filter(w=>w.id!==s.id);
+    state.openings=state.openings.filter(o=>o.wallId!==s.id);
+  }else{
+    state.openings=state.openings.filter(o=>o.id!==s.id);
+  }
+
+  state.selected=null;
+  snapshot();
+  saveLocal();
+  render();
 };
 
-document.getElementById('file').onchange=e=>{
+$("undoBtn").onclick=()=>restore(state.undo,state.redo);
+$("redoBtn").onclick=()=>restore(state.redo,state.undo);
+
+document.querySelectorAll("[data-tool]").forEach(b=>{
+  b.onclick=()=>setTool(b.dataset.tool);
+});
+
+$("zoomIn").onclick=()=>{
+  state.view2.scale=Math.min(90,state.view2.scale*1.2);
+  render2d();
+};
+
+$("zoomOut").onclick=()=>{
+  state.view2.scale=Math.max(4,state.view2.scale/1.2);
+  render2d();
+};
+
+$("fitBtn").onclick=fitPlan;
+
+$("reset3d").onclick=()=>{
+  state.view3={
+    angle:-.65,
+    zoom:1,
+    panX:0,
+    panY:0
+  };
+  draw3d();
+};
+
+$("projectName").addEventListener("change",e=>{
+  state.project=e.target.value;
+  saveLocal();
+});
+
+$("newBtn").onclick=()=>{
+  if(!confirm("Start a new project? Export your current project first if you want to keep it."))return;
+
+  state.walls=[];
+  state.openings=[];
+  state.dimensions=[];
+  state.rooms=[];
+  state.selected=null;
+  state.project="Untitled Residence";
+
+  $("projectName").value=state.project;
+
+  state.undo=[];
+  state.redo=[];
+  state._lastPlan=null;
+
+  snapshot();
+  saveLocal();
+  fitPlan();
+  render();
+};
+
+$("saveBtn").onclick=()=>{
+  state.project=$("projectName").value;
+  saveLocal();
+  setStatus("Project saved in this browser");
+};
+
+$("exportBtn").onclick=()=>{
+  const data={
+    format:"ArchitectStudio",
+    version:1,
+    project:state.project,
+    walls:state.walls,
+    openings:state.openings,
+    dimensions:state.dimensions,
+    rooms:state.rooms,
+    defaults:state.defaults
+  };
+
+  const blob=new Blob(
+    [JSON.stringify(data,null,2)],
+    {type:"application/json"}
+  );
+
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=(state.project||"architect-studio")
+    .replace(/[^a-z0-9-_]/gi,"-")+".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  setStatus("Project JSON exported");
+};
+
+$("openBtn").onclick=()=>$("fileInput").click();
+
+$("fileInput").onchange=e=>{
   const f=e.target.files[0];
   if(!f)return;
 
   f.text().then(t=>{
     const d=JSON.parse(t);
-    if(!d.walls)throw 0;
 
-    plan={
-      walls:d.walls,
-      opens:d.opens||[],
-      labels:d.labels||[],
-      items:d.items||[]
-    };
+    if(!Array.isArray(d.walls)){
+      throw new Error("Invalid project");
+    }
 
-    sel=null;
-    commit();
-    draw();
+    state.walls=d.walls;
+    state.openings=d.openings||[];
+    state.dimensions=d.dimensions||[];
+    state.rooms=d.rooms||[];
+
+    state.project=d.project||"Imported Residence";
+    $("projectName").value=state.project;
+
+    state.selected=null;
+    state.undo=[];
+    state.redo=[];
+    state._lastPlan=null;
+
+    snapshot();
+    saveLocal();
+    fitPlan();
+    render();
+
+    setStatus("Project imported");
   }).catch(()=>{
-    flash('That file is not a floor plan');
+    setStatus("Could not open that project file.");
   });
 
-  e.target.value='';
+  e.target.value="";
 };
 
-document.getElementById('png').onclick=()=>{
-  sel=null;
-  draw(true);
-  download(cv.toDataURL('image/png'),'floorplan.png');
-  draw();
+$("wallHeight").onchange=e=>{
+  state.defaults.height=+e.target.value||9;
 };
 
-// ---------- Keyboard shortcuts ----------
+$("wallThickness").onchange=e=>{
+  state.defaults.thickness=+e.target.value||6;
+};
 
-addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT')return;
+// ---------- KEYBOARD SHORTCUTS ----------
+
+window.addEventListener("keydown",e=>{
+  if(["INPUT","SELECT"].includes(e.target.tagName))return;
 
   const k=e.key.toLowerCase();
 
-  if((e.ctrlKey||e.metaKey)&&k==='z') {
+  if((e.ctrlKey||e.metaKey)&&k==="z"){
     e.preventDefault();
-    e.shiftKey?restore(redo,undo):restore(undo,redo);
+    e.shiftKey
+      ?restore(state.redo,state.undo)
+      :restore(state.undo,state.redo);
     return;
   }
 
-  if(k==='delete'||k==='backspace')return removeSel();
-
-  if(k==='escape') {
-    drag=null;
-    setTool('select');
-    return;
+  if(k==="delete"||k==="backspace"){
+    $("deleteBtn").click();
   }
 
-  const m={
-    v:'select',w:'wall',r:'room',
-    d:'door',n:'window',t:'label',h:'pan'
-  }[k];
+  const map={
+    v:"select",
+    w:"wall",
+    r:"room",
+    d:"door",
+    n:"window",
+    m:"dimension",
+    h:"pan"
+  };
 
-  if(m&&!e.ctrlKey&&!e.metaKey)setTool(m);
+  if(map[k])setTool(map[k]);
 });
 
-// ---------- Furniture extension connection ----------
+// ---------- INITIALIZE ----------
 
-window.FP={
-  cv,
-  ctx,
-  view,
-  S,
-  sp,
-  toW,
-  snap,
-  commit,
-  draw,
-  setTool,
-  get plan(){return plan;}
-};
-
-addEventListener('resize',resize);
-
+loadLocal();
+snapshot();
 resize();
-setTool('wall');
+setTool("select");
 
 })();
 </script>
-
-<!-- Load furniture extension -->
-<script src="furniture.js"></script>
-
 </body>
 </html>
-

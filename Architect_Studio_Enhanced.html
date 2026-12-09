@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architect Studio — 3D Modeler</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+:root{
+  --bg:#171b22;--panel:#202631;--panel2:#252d39;--line:#384353;
+  --text:#e9edf2;--muted:#9aa7b6;--accent:#d7a65b;--blue:#7fa8d8;
+  --paper:#f7f7f3;--ink:#27313d;--grid:#e4e6e6;--wall:#293744;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+body{display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit}
+button{border:1px solid var(--line);background:#2b3441;color:var(--text);padding:7px 10px;border-radius:5px;cursor:pointer}
+button:hover{background:#354254}
+button.active{background:#42566d;border-color:var(--blue);color:white}
+button:disabled{opacity:.4;cursor:not-allowed}
+.topbar{height:52px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:#1d232d;flex:none}
+.brand{font-weight:750;letter-spacing:.02em;white-space:nowrap}.brand span{color:var(--accent)}
+.project-name{background:transparent;border:0;color:var(--text);font-size:14px;width:180px;padding:6px}
+.top-actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#72bd8b;display:inline-block;margin-right:5px}
+.toolbar{display:flex;align-items:center;gap:5px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.toolgroup{display:flex;gap:4px;padding-right:10px;margin-right:5px;border-right:1px solid var(--line);white-space:nowrap}
+.toolgroup:last-child{border:0}
+.toolbtn{font-size:12px;padding:7px 10px}
+main{display:flex;min-height:0;flex:1}
+.side{width:220px;background:var(--panel);border-right:1px solid var(--line);padding:12px;overflow:auto;flex:none}
+.side.right{border-right:0;border-left:1px solid var(--line);width:245px}
+.side h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:4px 0 12px}
+.field{display:flex;flex-direction:column;gap:5px;margin:10px 0}
+.field label{font-size:11px;color:var(--muted)}
+.field input,.field select{width:100%;background:#151a21;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:7px}
+.smallnote{font-size:11px;line-height:1.5;color:var(--muted)}
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column}
+.views{display:grid;grid-template-columns:1.15fr .85fr;flex:1;min-height:0;gap:1px;background:var(--line)}
+.view{display:flex;flex-direction:column;min-width:0;min-height:0;background:#111720}
+.viewhead{height:36px;display:flex;align-items:center;padding:0 11px;gap:8px;background:#202833;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#cbd3dd}
+.viewhead .sub{margin-left:auto;color:var(--muted);font-size:10px;letter-spacing:0;text-transform:none}
+.canvaswrap{position:relative;flex:1;min-height:0;background:var(--paper)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#view3d{background:#e9edf0}
+.viewfoot{height:27px;background:#202833;border-top:1px solid var(--line);padding:5px 10px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+.statusbar{height:27px;display:flex;align-items:center;gap:15px;padding:0 12px;background:#171c24;border-top:1px solid var(--line);font-size:10px;color:var(--muted);flex:none}
+.statusbar span:last-child{margin-left:auto}
+.section{border-bottom:1px solid var(--line);padding:0 0 12px;margin-bottom:12px}
+.section:last-child{border:0}
+.prop-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin:8px 0;color:var(--muted)}
+.prop-row strong{color:var(--text);font-weight:550;text-align:right}
+.primary{background:#9c6d2e;border-color:#bd8b49;color:white}
+.primary:hover{background:#b17d37}
+.warn{color:#e4b0a5}
+/* Responsive layouts: keep BOTH workspaces available on tablets and phones. */
+body.focus3d .views{grid-template-columns:1fr}
+body.focus3d .view:first-child{display:none}
+body.focus3d .view:nth-child(2){display:flex;min-height:560px}
+@media(max-width:1100px){
+ .side{width:165px}.side.right{width:185px}
+ .views{grid-template-columns:1fr}
+ .view{min-height:440px}
+ .view:nth-child(2){display:flex}
+}
+@media(max-width:700px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ body{min-height:100vh}
+ .topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:8px;gap:6px}
+ .brand{font-size:13px}.project-name{width:125px}
+ .top-actions{margin-left:0;flex-wrap:wrap}
+ .toolbar{position:sticky;top:0;z-index:10;flex-wrap:nowrap}
+ main{display:block;min-height:0}
+ .side{display:none}
+ .workspace{display:block;overflow:visible}
+ .views{display:grid;grid-template-columns:1fr;gap:8px;background:transparent;padding:8px}
+ .view{display:flex!important;min-height:420px;height:62vh}
+ .view:nth-child(2){display:flex!important}
+ body.focus3d .view:first-child{display:none!important}
+ body.focus3d .view:nth-child(2){height:78vh;min-height:520px}
+ .statusbar{position:static;flex-wrap:wrap;height:auto;min-height:30px;padding:8px}
+ .statusbar span:last-child{margin-left:0}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">ARCHITECT <span>STUDIO</span></div>
+  <input id="projectName" class="project-name" value="Untitled Residence" aria-label="Project name">
+  <span class="smallnote"><i class="status-dot"></i>Local project</span>
+  <div class="top-actions">
+    <button id="newBtn">New</button>
+    <button id="openBtn">Open</button>
+    <button id="saveBtn" class="primary">Save</button>
+    <button id="exportBtn">Export</button>
+    <input id="fileInput" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<nav class="toolbar" aria-label="Architectural tools">
+  <div class="toolgroup">
+    <button class="toolbtn active" data-tool="select">↖ Select</button>
+    <button class="toolbtn" data-tool="wall">／ Wall</button>
+    <button class="toolbtn" data-tool="room">▱ Room</button>
+    <button class="toolbtn" data-tool="door">▯ Door</button>
+    <button class="toolbtn" data-tool="window">▤ Window</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn" data-tool="dimension">↔ Dimension</button>
+    <button class="toolbtn" data-tool="pan">✋ Pan</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn" id="undoBtn">↶ Undo</button>
+    <button class="toolbtn" id="redoBtn">↷ Redo</button>
+    <button class="toolbtn" id="deleteBtn">Delete</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn" id="zoomOut">−</button>
+    <button class="toolbtn" id="zoomIn">+</button>
+    <button class="toolbtn" id="fitBtn">Fit plan</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn active" id="splitViewBtn">2D + 3D</button>
+    <button class="toolbtn" id="focus3dBtn">3D Focus</button>
+  </div>
+</nav>
+
+<main>
+  <aside class="side">
+    <h3>Project browser</h3>
+    <div class="section">
+      <div class="prop-row"><span>Floors</span><strong>1</strong></div>
+      <div class="prop-row"><span>Active level</span><strong>Floor 1</strong></div>
+      <div class="prop-row"><span>Units</span><strong>Feet / inches</strong></div>
+    </div>
+    <h3>Build tools</h3>
+    <div class="section">
+      <p class="smallnote">Start with the Wall or Room tool. Room creates a rectangular room with four connected walls.</p>
+      <div class="field">
+        <label for="wallHeight">Default wall height (ft)</label>
+        <input id="wallHeight" type="number" min="7" max="20" step=".5" value="9">
+      </div>
+      <div class="field">
+        <label for="wallThickness">Wall thickness (in)</label>
+        <input id="wallThickness" type="number" min="2" max="24" step="1" value="6">
+      </div>
+    </div>
+    <h3>View controls</h3>
+    <div class="section">
+      <p class="smallnote">2D: scroll to zoom, drag with Pan to move. 3D: drag to orbit, scroll to zoom.</p>
+      <button id="reset3d" style="width:100%">Reset 3D view</button>
+    </div>
+    <p class="smallnote">3D geometry is generated from the floor plan. This is a design prototype, not certified construction documentation.</p>
+  </aside>
+
+  <section class="workspace">
+    <div class="views">
+      <section class="view">
+        <div class="viewhead">2D Floor Plan <span class="sub">Top view · snap grid 6 in</span></div>
+        <div class="canvaswrap"><canvas id="plan2d"></canvas></div>
+        <div class="viewfoot"><span id="toolHint">Select and inspect elements</span><span id="scaleText">Scale 1:—</span></div>
+      </section>
+      <section class="view">
+        <div class="viewhead">3D Model <span class="sub">Live synchronized preview</span></div>
+        <div class="canvaswrap" id="model3d"></div>
+        <div class="viewfoot"><span>Drag to orbit · Scroll to zoom</span><span id="modelCount">0 walls</span></div>
+      </section>
+    </div>
+    <div class="statusbar">
+      <span id="status">Ready</span>
+      <span id="coords">X: — · Y: —</span>
+      <span>Architect Studio · 3D Engine</span>
+    </div>
+  </section>
+
+  <aside class="side right">
+    <h3>Properties</h3>
+    <div id="emptyProps" class="smallnote">Select a wall or opening to inspect its properties.</div>
+    <div id="props" hidden>
+      <div class="field"><label>Element</label><input id="propType" disabled></div>
+      <div class="field"><label>Length / width (ft)</label><input id="propWidth" type="number" min=".5" step=".5"></div>
+      <div class="field"><label>Height (ft)</label><input id="propHeight" type="number" min="1" step=".5"></div>
+      <div class="field"><label>Thickness (in)</label><input id="propThick" type="number" min="2" step="1"></div>
+      <button id="applyProps" class="primary" style="width:100%">Apply changes</button>
+    </div>
+    <div class="section" style="margin-top:18px">
+      <h3>Project statistics</h3>
+      <div class="prop-row"><span>Walls</span><strong id="statWalls">0</strong></div>
+      <div class="prop-row"><span>Openings</span><strong id="statOpenings">0</strong></div>
+      <div class="prop-row"><span>Rooms</span><strong id="statRooms">0</strong></div>
+      <div class="prop-row"><span>Approx. floor area</span><strong id="statArea">0 sq ft</strong></div>
+    </div>
+    <p class="smallnote">Tip: select a wall to change its length or height. The 3D preview updates when you apply changes.</p>
+  </aside>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const c2 = $("plan2d"), x2 = c2.getContext("2d");
+const c3 = $("model3d");
+let renderer3, scene3, camera3, modelGroup3, groundGrid3;
+let threeReady=false;
+const state = {
+  project:"Untitled Residence",
+  walls:[], openings:[], dimensions:[], rooms:[],
+  tool:"select", selected:null, drag:null,
+  view2:{scale:22,ox:80,oy:80},
+  view3:{angle:-0.65,zoom:1,panX:0,panY:0},
+  undo:[],redo:[],
+  defaults:{height:9,thickness:6}
+};
+const snap = n => Math.round(n*2)/2;
+const clone = o => JSON.parse(JSON.stringify(o));
+const feet = n => `${Math.floor(n)}' ${Math.round((n%1)*12)}"`;
+const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const id = () => Math.random().toString(36).slice(2,10);
+
+function packPlan(){
+  return JSON.stringify({
+    walls:state.walls,
+    openings:state.openings,
+    dimensions:state.dimensions,
+    rooms:state.rooms
+  });
+}
+function snapshot(){
+  // Edits call snapshot after changing the plan, so store the previous state.
+  if(state._lastPlan) state.undo.push(state._lastPlan);
+  if(state.undo.length>80) state.undo.shift();
+  state._lastPlan=packPlan();
+  state.redo=[];
+}
+function restore(from,to){
+  if(!from.length)return;
+  to.push(packPlan());
+  const d=JSON.parse(from.pop());
+  state.walls=d.walls||[];
+  state.openings=d.openings||[];
+  state.dimensions=d.dimensions||[];
+  state.rooms=d.rooms||[];
+  window.ArchitectStudioEnhancements?.importFurniture?.(d.furniture||[]);
+  state._lastPlan=packPlan();
+  state.selected=null;
+  saveLocal();
+  render();
+}
+function saveLocal(){
+  try{
+    localStorage.setItem("architect-studio-v1",JSON.stringify({
+      project:state.project,walls:state.walls,openings:state.openings,
+      dimensions:state.dimensions,rooms:state.rooms,defaults:state.defaults,
+      furniture:window.ArchitectStudioEnhancements?.getFurniture?.()||[]
+    }));
+  }catch(e){setStatus("Browser storage unavailable — use Export to save a backup.");}
+}
+function loadLocal(){
+  try{
+    const d=JSON.parse(localStorage.getItem("architect-studio-v1")||"null");
+    if(d){Object.assign(state,d);$("projectName").value=state.project||"Untitled Residence";}
+  }catch(e){}
+}
+function setStatus(s){$("status").textContent=s;}
+function setTool(t){
+  state.tool=t;
+  document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));
+  const hints={select:"Select a wall or opening",wall:"Click and drag to draw a wall",room:"Drag to create a rectangular room",door:"Click near a wall to place a door",window:"Click near a wall to place a window",dimension:"Click two points to add a dimension",pan:"Drag to pan the 2D plan"};
+  $("toolHint").textContent=hints[t]||"";
+  setStatus(hints[t]||"Ready");
+}
+function resize(){
+  for(const c of [c2,c3]){
+    const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+    c.width=Math.max(1,Math.floor(r.width*d));c.height=Math.max(1,Math.floor(r.height*d));
+    c.getContext("2d").setTransform(d,0,0,d,0,0);
+  }
+  render();
+}
+function toWorld(px,py){const v=state.view2;return{x:(px-v.ox)/v.scale,y:(py-v.oy)/v.scale};}
+function toScreen(x,y){const v=state.view2;return{x:x*v.scale+v.ox,y:y*v.scale+v.oy};}
+function canvasPos(e,c){const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+function segmentInfo(p,w){
+  const dx=w.x2-w.x1,dy=w.y2-w.y1,l2=dx*dx+dy*dy;
+  let t=l2?((p.x-w.x1)*dx+(p.y-w.y1)*dy)/l2:0;t=Math.max(0,Math.min(1,t));
+  const x=w.x1+t*dx,y=w.y1+t*dy;
+  return{d:Math.hypot(p.x-x,p.y-y),x,y,t};
+}
+function nearestWall(p,max=1.2){
+  let best=null;
+  state.walls.forEach(w=>{const q=segmentInfo(p,w);if(q.d<max&&(!best||q.d<best.d))best={...q,wall:w};});
+  return best;
+}
+function hit(p){
+  for(let i=state.openings.length-1;i>=0;i--){
+    const o=state.openings[i],w=state.walls.find(v=>v.id===o.wallId);
+    if(!w)continue;const q=segmentInfo(p,w);
+    if(q.d<.55&&Math.abs(q.t-o.t)*Math.hypot(w.x2-w.x1,w.y2-w.y1)<o.width/2+.3)return{kind:"opening",id:o.id};
+  }
+  for(let i=state.walls.length-1;i>=0;i--)if(segmentInfo(p,state.walls[i]).d<.55)return{kind:"wall",id:state.walls[i].id};
+  return null;
+}
+function drawGrid(){
+  const w=c2.clientWidth,h=c2.clientHeight,v=state.view2;
+  x2.fillStyle="#f7f7f3";x2.fillRect(0,0,w,h);
+  const a=toWorld(0,0),b=toWorld(w,h),step=v.scale<10?5:1;
+  for(let x=Math.floor(a.x/step)*step;x<=b.x;x+=step){
+    const p=toScreen(x,0).x;x2.strokeStyle=(Math.round(x)%5===0)?"#d2d6d7":"#e7e9e8";
+    x2.lineWidth=1;x2.beginPath();x2.moveTo(p,0);x2.lineTo(p,h);x2.stroke();
+  }
+  for(let y=Math.floor(a.y/step)*step;y<=b.y;y+=step){
+    const p=toScreen(0,y).y;x2.strokeStyle=(Math.round(y)%5===0)?"#d2d6d7":"#e7e9e8";
+    x2.lineWidth=1;x2.beginPath();x2.moveTo(0,p);x2.lineTo(w,p);x2.stroke();
+  }
+}
+function drawWall(w,selected=false){
+  const a=toScreen(w.x1,w.y1),b=toScreen(w.x2,w.y2);
+  x2.lineCap="square";x2.strokeStyle=selected?"#c46b37":"#293744";
+  x2.lineWidth=Math.max(4,(w.thickness/12)*state.view2.scale);
+  x2.beginPath();x2.moveTo(a.x,a.y);x2.lineTo(b.x,b.y);x2.stroke();
+  x2.strokeStyle=selected?"#f1a36c":"#52616c";x2.lineWidth=1;
+  x2.beginPath();x2.moveTo(a.x,a.y);x2.lineTo(b.x,b.y);x2.stroke();
+  if(selected){
+    x2.fillStyle="#c46b37";for(const p of [a,b]){x2.beginPath();x2.arc(p.x,p.y,4,0,Math.PI*2);x2.fill();}
+  }
+  const len=dist({x:w.x1,y:w.y1},{x:w.x2,y:w.y2});
+  if(state.view2.scale>14&&len>1.5){
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    x2.font="11px system-ui";x2.textAlign="center";
+    x2.fillStyle="#34414b";x2.fillText(feet(len),mx,my-9);
+  }
+}
+function drawOpenings(){
+  state.openings.forEach(o=>{
+    const w=state.walls.find(v=>v.id===o.wallId);if(!w)return;
+    const len=dist({x:w.x1,y:w.y1},{x:w.x2,y:w.y2});
+    const t=o.t,px=w.x1+(w.x2-w.x1)*t,py=w.y1+(w.y2-w.y1)*t;
+    const a=toScreen(px,py),angle=Math.atan2(w.y2-w.y1,w.x2-w.x1);
+    x2.save();x2.translate(a.x,a.y);x2.rotate(angle);
+    const ww=o.width*state.view2.scale,th=Math.max(5,(w.thickness/12)*state.view2.scale);
+    x2.fillStyle="#f7f7f3";x2.fillRect(-ww/2,-th/2,ww,th);
+    x2.strokeStyle=o.type==="Door"?"#a56a35":"#397b9b";x2.lineWidth=2;
+    if(o.type==="Door"){
+      x2.beginPath();x2.moveTo(-ww/2,0);x2.lineTo(-ww/2,-ww);x2.arc(-ww/2,0,ww,-Math.PI/2,0);x2.stroke();
+    }else{
+      x2.strokeRect(-ww/2,-th/2,ww,th);x2.beginPath();x2.moveTo(-ww/2,0);x2.lineTo(ww/2,0);x2.stroke();
+    }
+    x2.restore();
+  });
+}
+function drawDimensions(){
+  state.dimensions.forEach(d=>{
+    const a=toScreen(d.x1,d.y1),b=toScreen(d.x2,d.y2);
+    x2.strokeStyle="#b26f3b";x2.lineWidth=1;x2.setLineDash([4,3]);
+    x2.beginPath();x2.moveTo(a.x,a.y);x2.lineTo(b.x,b.y);x2.stroke();x2.setLineDash([]);
+    x2.fillStyle="#8d572f";x2.font="11px system-ui";x2.textAlign="center";
+    x2.fillText(feet(Math.hypot(d.x2-d.x1,d.y2-d.y1)),(a.x+b.x)/2,(a.y+b.y)/2-5);
+  });
+}
+function drawPreview(){
+  if(!state.drag)return;
+  const d=state.drag,p=toScreen(d.start.x,d.start.y),q=toScreen(d.end.x,d.end.y);
+  x2.strokeStyle="#c46b37";x2.lineWidth=3;x2.setLineDash([6,4]);
+  if(state.tool==="room")x2.strokeRect(p.x,p.y,q.x-p.x,q.y-p.y);
+  else{x2.beginPath();x2.moveTo(p.x,p.y);x2.lineTo(q.x,q.y);x2.stroke();}
+  x2.setLineDash([]);
+}
+function render2d(){
+  drawGrid();
+  state.walls.forEach(w=>drawWall(w,state.selected?.kind==="wall"&&state.selected.id===w.id));
+  drawOpenings();drawDimensions();drawPreview();
+  window.dispatchEvent(new CustomEvent("architectstudio:planrender"));
+}
+function init3d(){
+  if(threeReady || !window.THREE){
+    if(!window.THREE){setStatus("3D engine could not load. Check your internet connection and reload.");}
+    return;
+  }
+  scene3=new THREE.Scene();scene3.background=new THREE.Color(0xe9edf0);
+  camera3=new THREE.PerspectiveCamera(45,1,.1,2000);
+  renderer3=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer3.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer3.shadowMap.enabled=true;renderer3.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer3.outputColorSpace=THREE.SRGBColorSpace;
+  c3.innerHTML="";c3.appendChild(renderer3.domElement);
+  modelGroup3=new THREE.Group();scene3.add(modelGroup3);
+  scene3.add(new THREE.HemisphereLight(0xffffff,0x89939d,2.0));
+  const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-35,55,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene3.add(sun);
+  groundGrid3=new THREE.GridHelper(200,200,0xb6c0c7,0xd5dce0);groundGrid3.position.y=-.025;scene3.add(groundGrid3);
+  threeReady=true;resize3d();draw3d();
+}
+function resize3d(){
+  if(!threeReady)return;const w=Math.max(1,c3.clientWidth),h=Math.max(1,c3.clientHeight);
+  renderer3.setSize(w,h,false);camera3.aspect=w/h;camera3.updateProjectionMatrix();
+}
+function addBox3(parent,w,h,d,x,y,z,material){
+  if(w<=.001||h<=.001||d<=.001)return;
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function draw3d(){
+  if(!threeReady){init3d();if(!threeReady)return;}
+  while(modelGroup3.children.length) {const o=modelGroup3.children.pop();o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}
+  const walls=state.walls;
+  const wallMat=new THREE.MeshStandardMaterial({color:0xd4dadd,roughness:.82});
+  const wallSideMat=new THREE.MeshStandardMaterial({color:0xbcc6cb,roughness:.88});
+  const floorMat=new THREE.MeshStandardMaterial({color:0xc9c9c2,roughness:.95,side:THREE.DoubleSide});
+  const openingMat=new THREE.MeshStandardMaterial({color:0x647d8a,roughness:.42,metalness:.12});
+  const woodMat=new THREE.MeshStandardMaterial({color:0x9b7652,roughness:.75});
+  if(!walls.length){
+    camera3.position.set(24,20,28);camera3.lookAt(0,0,0);renderer3.render(scene3,camera3);
+    $("modelCount").textContent="0 walls · 3D workspace";return;
+  }
+  const xs=walls.flatMap(w=>[w.x1,w.x2]),ys=walls.flatMap(w=>[w.y1,w.y2]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...ys),maxZ=Math.max(...ys);
+  const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+  // Actual room floor slabs, not a projected drawing.
+  if(state.rooms.length){state.rooms.forEach(r=>addBox3(modelGroup3,r.w,.12,r.h,r.x+r.w/2,.02,r.y+r.h/2,floorMat));}
+  else addBox3(modelGroup3,Math.max(8,maxX-minX+1),.12,Math.max(8,maxZ-minZ+1),cx,.02,cz,floorMat);
+  // Build each wall as separate solid sections around door/window voids.
+  walls.forEach(w=>{
+    const dx=w.x2-w.x1,dz=w.y2-w.y1,len=Math.hypot(dx,dz)||1;
+    const height=w.height||9,thick=(w.thickness||6)/12;
+    const angle=-Math.atan2(dz,dx),group=new THREE.Group();
+    group.position.set((w.x1+w.x2)/2,0,(w.y1+w.y2)/2);group.rotation.y=angle;modelGroup3.add(group);
+    const ops=state.openings.filter(o=>o.wallId===w.id).map(o=>{
+      const width=Math.min(o.width||3,len),center=(o.t-.5)*len;
+      const door=o.type==="Door",bottom=door?0:Math.min(3,height*.35),top=door?Math.min(7,height):Math.min(bottom+4,height*.85);
+      return{a:Math.max(-len/2,center-width/2),b:Math.min(len/2,center+width/2),bottom,top,type:o.type};
+    }).sort((a,b)=>a.a-b.a);
+    let cursor=-len/2;
+    ops.forEach(o=>{
+      if(o.a>cursor)addBox3(group,o.a-cursor,height,thick,(cursor+o.a)/2,height/2,0,wallMat);
+      if(o.bottom>0)addBox3(group,o.b-o.a,o.bottom,thick,(o.a+o.b)/2,o.bottom/2,0,wallMat);
+      if(o.top<height)addBox3(group,o.b-o.a,height-o.top,thick,(o.a+o.b)/2,(height+o.top)/2,0,wallMat);
+      // Door leaf or glazed window frame sits inside the real wall opening.
+      if(o.type==="Door"){
+        const leaf=addBox3(group,Math.max(.08,(o.b-o.a)-.12),Math.max(.1,o.top-.12),.09,(o.a+o.b)/2,(o.top-.12)/2,thick*.15,woodMat);
+      }else{
+        const glass=addBox3(group,Math.max(.08,(o.b-o.a)-.12),Math.max(.1,o.top-o.bottom-.12),.055,(o.a+o.b)/2,(o.bottom+o.top)/2,0,openingMat);
+        addBox3(group,o.b-o.a,.07,thick+.04,(o.a+o.b)/2,o.bottom,0,wallSideMat);
+      }
+      cursor=Math.max(cursor,o.b);
+    });
+    if(cursor<len/2)addBox3(group,len/2-cursor,height,thick,(cursor+len/2)/2,height/2,0,wallMat);
+    // top cap makes wall thickness visible from elevated camera angles
+    addBox3(group,len,.06,thick,0,height-.03,0,wallSideMat);
+  });
+  // Simple room furniture placeholders to establish real 3D scale and editable scene basis.
+  const bounds=Math.max(maxX-minX,maxZ-minZ,10);groundGrid3.position.set(cx,-.06,cz);groundGrid3.scale.set(Math.max(1,bounds/100),1,Math.max(1,bounds/100));
+  const target=new THREE.Vector3(cx,Math.max(2,(walls.reduce((a,w)=>a+(w.height||9),0)/walls.length)*.42),cz);
+  const radius=Math.max(12,bounds*1.65)/state.view3.zoom;
+  const elev=.72,az=state.view3.angle;
+  camera3.position.set(cx+Math.sin(az)*radius*Math.cos(elev),target.y+radius*Math.sin(elev),cz+Math.cos(az)*radius*Math.cos(elev));
+  camera3.lookAt(target);camera3.updateProjectionMatrix();renderer3.render(scene3,camera3);
+  $("modelCount").textContent=walls.length+" walls · solid 3D geometry";
+}
+function updateProps(){
+  const s=state.selected;
+  if(!s){$("props").hidden=true;$("emptyProps").hidden=false;return;}
+  const obj=s.kind==="wall"?state.walls.find(v=>v.id===s.id):state.openings.find(v=>v.id===s.id);
+  if(!obj){state.selected=null;$("props").hidden=true;$("emptyProps").hidden=false;return;}
+  $("props").hidden=false;$("emptyProps").hidden=true;
+  $("propType").value=s.kind==="wall"?"Wall":obj.type;
+  if(s.kind==="wall"){
+    $("propWidth").value=dist({x:obj.x1,y:obj.y1},{x:obj.x2,y:obj.y2}).toFixed(2);
+    $("propHeight").value=obj.height||9;$("propThick").value=obj.thickness||6;
+    $("propWidth").disabled=false;
+  }else{
+    $("propWidth").value=obj.width;$("propHeight").value=0;$("propThick").value=0;
+    $("propWidth").disabled=true;$("propHeight").disabled=true;$("propThick").disabled=true;
+  }
+}
+function updateStats(){
+  $("statWalls").textContent=state.walls.length;
+  $("statOpenings").textContent=state.openings.length;
+  $("statRooms").textContent=state.rooms.length;
+  const area=state.rooms.reduce((a,r)=>a+Math.abs(r.w*r.h),0);
+  $("statArea").textContent=area.toFixed(0)+" sq ft";
+  $("modelCount").textContent=state.walls.length+" walls";
+}
+function render(){
+  render2d();draw3d();updateProps();updateStats();
+  $("coords").textContent="X: — · Y: —";
+  window.dispatchEvent(new CustomEvent("architectstudio:render"));
+}
+function addWall(a,b){
+  if(dist(a,b)<.5)return;
+  const wall={id:id(),x1:a.x,y1:a.y,x2:b.x,y2:b.y,height:+$("wallHeight").value||9,thickness:+$("wallThickness").value||6};
+  state.walls.push(wall);
+  window.dispatchEvent(new CustomEvent("architectstudio:wall-added",{detail:{wall}}));
+}
+function addRoom(a,b){
+  const x1=Math.min(a.x,b.x),x2=Math.max(a.x,b.x),y1=Math.min(a.y,b.y),y2=Math.max(a.y,b.y);
+  if(x2-x1<2||y2-y1<2)return;
+  addWall({x:x1,y:y1},{x:x2,y:y1});
+  addWall({x:x2,y:y1},{x:x2,y:y2});
+  addWall({x:x2,y:y2},{x:x1,y:y2});
+  addWall({x:x1,y:y2},{x:x1,y:y1});
+  state.rooms.push({id:id(),x:x1,y:y1,w:x2-x1,h:y2-y1});
+}
+function addOpening(type,p){
+  const n=nearestWall(p);
+  if(!n){setStatus("Click closer to a wall to place an opening.");return;}
+  const width=type==="Door"?3:4;
+  state.openings.push({id:id(),type,wallId:n.wall.id,t:n.t,width});
+  snapshot();saveLocal();render();setStatus(type+" placed");
+}
+function fitPlan(){
+  if(!state.walls.length){state.view2={scale:22,ox:80,oy:80};render();return;}
+  const xs=state.walls.flatMap(w=>[w.x1,w.x2]),ys=state.walls.flatMap(w=>[w.y1,w.y2]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const pad=45,scale=Math.min((c2.clientWidth-pad*2)/Math.max(1,maxX-minX),(c2.clientHeight-pad*2)/Math.max(1,maxY-minY));
+  state.view2.scale=Math.min(60,Math.max(5,scale));
+  state.view2.ox=pad-minX*state.view2.scale+(c2.clientWidth-(maxX-minX)*state.view2.scale-pad*2)/2;
+  state.view2.oy=pad-minY*state.view2.scale+(c2.clientHeight-(maxY-minY)*state.view2.scale-pad*2)/2;
+  render();
+}
+
+// 2D interaction
+c2.addEventListener("pointerdown",e=>{
+  const p=canvasPos(e,c2),world=toWorld(p.x,p.y);
+  if(state.tool==="pan"){state.drag={mode:"pan",px:p.x,py:p.y,ox:state.view2.ox,oy:state.view2.oy};c2.setPointerCapture(e.pointerId);return;}
+  if(state.tool==="select"){
+    state.selected=hit(world);
+    if(state.selected?.kind==="wall"){
+      const w=state.walls.find(v=>v.id===state.selected.id);
+      state.drag={mode:"moveWall",from:world,original:clone(w)};
+    }
+    render();return;
+  }
+  if(state.tool==="door"||state.tool==="window"){addOpening(state.tool==="door"?"Door":"Window",world);return;}
+  if(state.tool==="dimension"){state.drag={mode:"dimension",start:world,end:world};c2.setPointerCapture(e.pointerId);return;}
+  if(state.tool==="wall"||state.tool==="room"){
+    state.drag={mode:"draw",start:{x:snap(world.x),y:snap(world.y)},end:{x:snap(world.x),y:snap(world.y)}};
+    c2.setPointerCapture(e.pointerId);render2d();
+  }
+});
+c2.addEventListener("pointermove",e=>{
+  const p=canvasPos(e,c2),world=toWorld(p.x,p.y);
+  $("coords").textContent=`X: ${world.x.toFixed(1)} ft · Y: ${world.y.toFixed(1)} ft`;
+  if(!state.drag)return;
+  const d=state.drag;
+  if(d.mode==="pan"){state.view2.ox=d.ox+p.x-d.px;state.view2.oy=d.oy+p.y-d.py;render2d();}
+  if(d.mode==="draw"||d.mode==="dimension"){d.end={x:snap(world.x),y:snap(world.y)};render2d();}
+  if(d.mode==="moveWall"){
+    const w=state.walls.find(v=>v.id===state.selected.id);if(!w)return;
+    const dx=snap(world.x-d.from.x),dy=snap(world.y-d.from.y);
+    Object.assign(w,{x1:d.original.x1+dx,y1:d.original.y1+dy,x2:d.original.x2+dx,y2:d.original.y2+dy});
+    render();
+  }
+});
+c2.addEventListener("pointerup",()=>{
+  const d=state.drag;if(!d)return;
+  if(d.mode==="draw"){
+    if(state.tool==="wall")addWall(d.start,d.end);
+    if(state.tool==="room")addRoom(d.start,d.end);
+    snapshot();saveLocal();setStatus(state.tool==="wall"?"Wall created":"Room created");
+  }
+  if(d.mode==="dimension"){
+    state.dimensions.push({x1:d.start.x,y1:d.start.y,x2:d.end.x,y2:d.end.y});
+    snapshot();saveLocal();
+  }
+  if(d.mode==="moveWall"){window.ArchitectStudioEnhancements?.connectAll?.();snapshot();saveLocal();}
+  state.drag=null;render();
+});
+c2.addEventListener("wheel",e=>{
+  e.preventDefault();const p=canvasPos(e,c2),before=toWorld(p.x,p.y);
+  state.view2.scale=Math.min(90,Math.max(4,state.view2.scale*Math.exp(-e.deltaY*.001)));
+  state.view2.ox=p.x-before.x*state.view2.scale;state.view2.oy=p.y-before.y*state.view2.scale;render2d();
+},{passive:false});
+
+// 3D orbit interaction
+let orbit=null;
+c3.addEventListener("pointerdown",e=>{const p=canvasPos(e,c3);orbit={x:p.x,y:p.y,angle:state.view3.angle,panX:state.view3.panX,panY:state.view3.panY};c3.setPointerCapture(e.pointerId);});
+c3.addEventListener("pointermove",e=>{if(!orbit)return;const p=canvasPos(e,c3);state.view3.angle=orbit.angle+(p.x-orbit.x)*.008;draw3d();});
+c3.addEventListener("pointerup",()=>orbit=null);
+c3.addEventListener("wheel",e=>{e.preventDefault();state.view3.zoom=Math.min(3.5,Math.max(.3,state.view3.zoom*Math.exp(-e.deltaY*.001)));draw3d();},{passive:false});
+
+// Properties and controls
+$("applyProps").onclick=()=>{
+  const s=state.selected;if(!s||s.kind!=="wall")return;
+  const w=state.walls.find(v=>v.id===s.id);if(!w)return;
+  const old=dist({x:w.x1,y:w.y1},{x:w.x2,y:w.y2}),wanted=Math.max(.5,+$("propWidth").value||old);
+  const dx=(w.x2-w.x1)/old,dy=(w.y2-w.y1)/old;
+  w.x2=w.x1+dx*wanted;w.y2=w.y1+dy*wanted;
+  w.height=Math.max(1,+$("propHeight").value||9);
+  w.thickness=Math.max(2,+$("propThick").value||6);
+  snapshot();saveLocal();render();setStatus("Wall properties updated");
+};
+$("deleteBtn").onclick=()=>{
+  const s=state.selected;if(!s){setStatus("Select an element first");return;}
+  if(s.kind==="wall"){
+    state.walls=state.walls.filter(w=>w.id!==s.id);
+    state.openings=state.openings.filter(o=>o.wallId!==s.id);
+  }else state.openings=state.openings.filter(o=>o.id!==s.id);
+  state.selected=null;snapshot();saveLocal();render();
+};
+$("undoBtn").onclick=()=>restore(state.undo,state.redo);
+$("redoBtn").onclick=()=>restore(state.redo,state.undo);
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$("zoomIn").onclick=()=>{state.view2.scale=Math.min(90,state.view2.scale*1.2);render2d();};
+$("zoomOut").onclick=()=>{state.view2.scale=Math.max(4,state.view2.scale/1.2);render2d();};
+$("fitBtn").onclick=fitPlan;
+$("reset3d").onclick=()=>{state.view3={angle:-.65,zoom:1,panX:0,panY:0};draw3d();};
+$("splitViewBtn").onclick=()=>{
+  document.body.classList.remove("focus3d");
+  $("splitViewBtn").classList.add("active");
+  $("focus3dBtn").classList.remove("active");
+  requestAnimationFrame(()=>{resize3d();draw3d();resize();});
+};
+$("focus3dBtn").onclick=()=>{
+  document.body.classList.add("focus3d");
+  $("focus3dBtn").classList.add("active");
+  $("splitViewBtn").classList.remove("active");
+  requestAnimationFrame(()=>{resize3d();draw3d();});
+};
+$("projectName").addEventListener("change",e=>{state.project=e.target.value;saveLocal();});
+$("newBtn").onclick=()=>{
+  if(!confirm("Start a new project? Export your current project first if you want to keep it."))return;
+  state.walls=[];state.openings=[];state.dimensions=[];state.rooms=[];state.selected=null;
+  state.project="Untitled Residence";$("projectName").value=state.project;
+  state.undo=[];state.redo=[];state._lastPlan=null;snapshot();saveLocal();fitPlan();render();
+};
+$("saveBtn").onclick=()=>{state.project=$("projectName").value;saveLocal();setStatus("Project saved in this browser");};
+$("exportBtn").onclick=()=>{
+  const data={format:"ArchitectStudio",version:1,project:state.project,walls:state.walls,openings:state.openings,dimensions:state.dimensions,rooms:state.rooms,defaults:state.defaults,furniture:window.ArchitectStudioEnhancements?.getFurniture?.()||[]};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(state.project||"architect-studio").replace(/[^a-z0-9-_]/gi,"-")+".json";a.click();URL.revokeObjectURL(a.href);setStatus("Project JSON exported");
+};
+$("openBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{
+    const d=JSON.parse(t);if(!Array.isArray(d.walls))throw new Error("Invalid project");
+    state.walls=d.walls;state.openings=d.openings||[];state.dimensions=d.dimensions||[];state.rooms=d.rooms||[];window.ArchitectStudioEnhancements?.importFurniture?.(d.furniture||[]);
+    state.project=d.project||"Imported Residence";$("projectName").value=state.project;
+    state.selected=null;state.undo=[];state.redo=[];state._lastPlan=null;snapshot();saveLocal();fitPlan();render();setStatus("Project imported");
+  }).catch(()=>setStatus("Could not open that project file."));
+  e.target.value="";
+};
+$("wallHeight").onchange=e=>state.defaults.height=+e.target.value||9;
+$("wallThickness").onchange=e=>state.defaults.thickness=+e.target.value||6;
+window.addEventListener("resize",()=>{resize3d();draw3d();});
+window.addEventListener("keydown",e=>{
+  if(["INPUT","SELECT"].includes(e.target.tagName))return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==="z"){e.preventDefault();e.shiftKey?restore(state.redo,state.undo):restore(state.undo,state.redo);return;}
+  if(k==="delete"||k==="backspace")$("deleteBtn").click();
+  const map={v:"select",w:"wall",r:"room",d:"door",n:"window",m:"dimension",h:"pan"};
+  if(map[k])setTool(map[k]);
+});
+loadLocal();
+snapshot();
+resize();
+setTool("select");
+window.ArchitectStudioAPI={
+  state,THREE,scene:()=>scene3,planCanvas:()=>c2,planContext:()=>x2,
+  toWorld,toScreen,canvasPoint:canvasPos,setStatus,draw3d
+};
+})();
+</script>
+<script src="architect-studio-enhancements.js"></script>
+</body>
+</html>

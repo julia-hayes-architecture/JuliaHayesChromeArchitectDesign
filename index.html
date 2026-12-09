@@ -54,15 +54,33 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .primary{background:#9c6d2e;border-color:#bd8b49;color:white}
 .primary:hover{background:#b17d37}
 .warn{color:#e4b0a5}
-@media(max-width:950px){
- .side{width:170px}.side.right{width:190px}
+/* Responsive layouts: keep BOTH workspaces available on tablets and phones. */
+body.focus3d .views{grid-template-columns:1fr}
+body.focus3d .view:first-child{display:none}
+body.focus3d .view:nth-child(2){display:flex;min-height:560px}
+@media(max-width:1100px){
+ .side{width:165px}.side.right{width:185px}
  .views{grid-template-columns:1fr}
- .view:nth-child(2){display:none}
+ .view{min-height:440px}
+ .view:nth-child(2){display:flex}
 }
-@media(max-width:650px){
- .side{display:none}.side.right{display:block;width:145px;padding:8px}
- .brand{font-size:13px}.project-name{width:105px}
- .topbar{gap:5px;padding:0 7px}.top-actions button{padding:6px}
+@media(max-width:700px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ body{min-height:100vh}
+ .topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:8px;gap:6px}
+ .brand{font-size:13px}.project-name{width:125px}
+ .top-actions{margin-left:0;flex-wrap:wrap}
+ .toolbar{position:sticky;top:0;z-index:10;flex-wrap:nowrap}
+ main{display:block;min-height:0}
+ .side{display:none}
+ .workspace{display:block;overflow:visible}
+ .views{display:grid;grid-template-columns:1fr;gap:8px;background:transparent;padding:8px}
+ .view{display:flex!important;min-height:420px;height:62vh}
+ .view:nth-child(2){display:flex!important}
+ body.focus3d .view:first-child{display:none!important}
+ body.focus3d .view:nth-child(2){height:78vh;min-height:520px}
+ .statusbar{position:static;flex-wrap:wrap;height:auto;min-height:30px;padding:8px}
+ .statusbar span:last-child{margin-left:0}
 }
 </style>
 </head>
@@ -101,6 +119,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button class="toolbtn" id="zoomOut">−</button>
     <button class="toolbtn" id="zoomIn">+</button>
     <button class="toolbtn" id="fitBtn">Fit plan</button>
+  </div>
+  <div class="toolgroup">
+    <button class="toolbtn active" id="splitViewBtn">2D + 3D</button>
+    <button class="toolbtn" id="focus3dBtn">3D Focus</button>
   </div>
 </nav>
 
@@ -219,6 +241,7 @@ function restore(from,to){
   state.openings=d.openings||[];
   state.dimensions=d.dimensions||[];
   state.rooms=d.rooms||[];
+  window.ArchitectStudioEnhancements?.importFurniture?.(d.furniture||[]);
   state._lastPlan=packPlan();
   state.selected=null;
   saveLocal();
@@ -228,7 +251,8 @@ function saveLocal(){
   try{
     localStorage.setItem("architect-studio-v1",JSON.stringify({
       project:state.project,walls:state.walls,openings:state.openings,
-      dimensions:state.dimensions,rooms:state.rooms,defaults:state.defaults
+      dimensions:state.dimensions,rooms:state.rooms,defaults:state.defaults,
+      furniture:window.ArchitectStudioEnhancements?.getFurniture?.()||[]
     }));
   }catch(e){setStatus("Browser storage unavailable — use Export to save a backup.");}
 }
@@ -346,6 +370,7 @@ function render2d(){
   drawGrid();
   state.walls.forEach(w=>drawWall(w,state.selected?.kind==="wall"&&state.selected.id===w.id));
   drawOpenings();drawDimensions();drawPreview();
+  window.dispatchEvent(new CustomEvent("architectstudio:planrender"));
 }
 function init3d(){
   if(threeReady || !window.THREE){
@@ -457,10 +482,13 @@ function updateStats(){
 function render(){
   render2d();draw3d();updateProps();updateStats();
   $("coords").textContent="X: — · Y: —";
+  window.dispatchEvent(new CustomEvent("architectstudio:render"));
 }
 function addWall(a,b){
   if(dist(a,b)<.5)return;
-  state.walls.push({id:id(),x1:a.x,y1:a.y,x2:b.x,y2:b.y,height:+$("wallHeight").value||9,thickness:+$("wallThickness").value||6});
+  const wall={id:id(),x1:a.x,y1:a.y,x2:b.x,y2:b.y,height:+$("wallHeight").value||9,thickness:+$("wallThickness").value||6};
+  state.walls.push(wall);
+  window.dispatchEvent(new CustomEvent("architectstudio:wall-added",{detail:{wall}}));
 }
 function addRoom(a,b){
   const x1=Math.min(a.x,b.x),x2=Math.max(a.x,b.x),y1=Math.min(a.y,b.y),y2=Math.max(a.y,b.y);
@@ -533,7 +561,7 @@ c2.addEventListener("pointerup",()=>{
     state.dimensions.push({x1:d.start.x,y1:d.start.y,x2:d.end.x,y2:d.end.y});
     snapshot();saveLocal();
   }
-  if(d.mode==="moveWall"){snapshot();saveLocal();}
+  if(d.mode==="moveWall"){window.ArchitectStudioEnhancements?.connectAll?.();snapshot();saveLocal();}
   state.drag=null;render();
 });
 c2.addEventListener("wheel",e=>{
@@ -575,6 +603,18 @@ $("zoomIn").onclick=()=>{state.view2.scale=Math.min(90,state.view2.scale*1.2);re
 $("zoomOut").onclick=()=>{state.view2.scale=Math.max(4,state.view2.scale/1.2);render2d();};
 $("fitBtn").onclick=fitPlan;
 $("reset3d").onclick=()=>{state.view3={angle:-.65,zoom:1,panX:0,panY:0};draw3d();};
+$("splitViewBtn").onclick=()=>{
+  document.body.classList.remove("focus3d");
+  $("splitViewBtn").classList.add("active");
+  $("focus3dBtn").classList.remove("active");
+  requestAnimationFrame(()=>{resize3d();draw3d();resize();});
+};
+$("focus3dBtn").onclick=()=>{
+  document.body.classList.add("focus3d");
+  $("focus3dBtn").classList.add("active");
+  $("splitViewBtn").classList.remove("active");
+  requestAnimationFrame(()=>{resize3d();draw3d();});
+};
 $("projectName").addEventListener("change",e=>{state.project=e.target.value;saveLocal();});
 $("newBtn").onclick=()=>{
   if(!confirm("Start a new project? Export your current project first if you want to keep it."))return;
@@ -584,7 +624,7 @@ $("newBtn").onclick=()=>{
 };
 $("saveBtn").onclick=()=>{state.project=$("projectName").value;saveLocal();setStatus("Project saved in this browser");};
 $("exportBtn").onclick=()=>{
-  const data={format:"ArchitectStudio",version:1,project:state.project,walls:state.walls,openings:state.openings,dimensions:state.dimensions,rooms:state.rooms,defaults:state.defaults};
+  const data={format:"ArchitectStudio",version:1,project:state.project,walls:state.walls,openings:state.openings,dimensions:state.dimensions,rooms:state.rooms,defaults:state.defaults,furniture:window.ArchitectStudioEnhancements?.getFurniture?.()||[]};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(state.project||"architect-studio").replace(/[^a-z0-9-_]/gi,"-")+".json";a.click();URL.revokeObjectURL(a.href);setStatus("Project JSON exported");
 };
@@ -593,7 +633,7 @@ $("fileInput").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   f.text().then(t=>{
     const d=JSON.parse(t);if(!Array.isArray(d.walls))throw new Error("Invalid project");
-    state.walls=d.walls;state.openings=d.openings||[];state.dimensions=d.dimensions||[];state.rooms=d.rooms||[];
+    state.walls=d.walls;state.openings=d.openings||[];state.dimensions=d.dimensions||[];state.rooms=d.rooms||[];window.ArchitectStudioEnhancements?.importFurniture?.(d.furniture||[]);
     state.project=d.project||"Imported Residence";$("projectName").value=state.project;
     state.selected=null;state.undo=[];state.redo=[];state._lastPlan=null;snapshot();saveLocal();fitPlan();render();setStatus("Project imported");
   }).catch(()=>setStatus("Could not open that project file."));
@@ -614,7 +654,13 @@ loadLocal();
 snapshot();
 resize();
 setTool("select");
+window.ArchitectStudioAPI={
+  state,THREE,scene:()=>scene3,planCanvas:()=>c2,planContext:()=>x2,
+  toWorld,toScreen,canvasPoint:canvasPos,setStatus,draw3d
+};
 })();
 </script>
+<script src="architect-studio-enhancements.js"></script>
 </body>
 </html>
+
